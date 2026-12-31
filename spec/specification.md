@@ -64,6 +64,7 @@ Sensor bemerkt, wenn eine umbenannt wird.
 |---|---|---|---|
 | `SPEC-002` | `MAX_BATCH_SIZE` | 100 | <…> |
 | `SPEC-007` | Standardabrufintervall | 60 Minuten | Vorbelegung für regelmäßig abgefragte Quellen, je Quelle änderbar; präzisiert [LH-FA-01](lastenheft.md#lh-fa-01--quellenverwaltung) und [LH-QA-02](lastenheft.md#lh-qa-02--aktualität) |
+| `SPEC-010` | Sortierschlüssel bei gleichen Sortierwerten | Vorfall-ID, Meldungs-ID, Kennung; bei Bedrohungsindikatoren Typ und Wert | Eindeutige Reihenfolge nach [LH-FA-06](lastenheft.md#lh-fa-06--recherche-und-filterung) |
 
 ## 4. Fehler-Codes und Logging-Felder
 

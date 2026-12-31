@@ -30,4 +30,5 @@ export GOTOOLCHAIN := local
 pin-check: ## Sollwerte der Umgebung gegen Pin-Stellen und Ist halten, Protokoll ausgeben — IN gates
 	@DCHECK_CARRIER="$(DCHECK_CARRIER)" bash tools/harness/pin-check.sh
 
-GATE_CHECKS += pin-check
+# pin-check steht direkt hinter environment-check, vor allen anderen Gates (LH-QA-13).
+GATE_CHECKS := environment-check pin-check $(filter-out environment-check pin-check,$(GATE_CHECKS))

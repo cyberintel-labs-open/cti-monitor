@@ -23,7 +23,8 @@ Das System ist eine lokale Anwendung für einen Einzelplatz: ein Kommandozeilenp
 Weboberfläche auf demselben Rechner bereitstellt. Es ist kein Dienst: Der Anwender startet und beendet es, und nur
 solange es läuft, ruft es Quellen ab und ist die Weboberfläche erreichbar. Es gibt weder Anmeldung noch Rollentrennung;
 wer das Programm auf dem Rechner bedient, kann alle Funktionen nutzen. „Anwender“ und „Betreiber“ bezeichnen Aufgaben,
-keine unterschiedlichen Rechte.
+keine unterschiedlichen Rechte. Hat der Rechner mehrere Betriebssystemkonten, kann jedes davon die laufende Oberfläche
+bedienen; das folgt aus dem Verzicht auf eine Anmeldung.
 
 ## 2. Stakeholder
 
@@ -36,19 +37,26 @@ keine unterschiedlichen Rechte.
 
 ## 3. Funktionale Anforderungen
 
-ID-Präfix: LH. Jede Anforderung enthält Happy Path, Boundary, Negative und Out-of-Scope. Ein Pfad kann mehrere Szenarien
-enthalten; jedes Szenario steht in einem eigenen Punkt.
+Regeln dieser Sektion: ID-Schema `LH-FA-<NN>` — mit Bereichssegment `LH-FA-<BEREICH>-<NNN>`, wenn dein Repo den Zählraum
+je Sub-Area führt (Baseline-Regelwerk `grundlagen-source-precedence.md` §Vergabe). Das Präfix ist im ganzen Repo
+dasselbe und taucht in Make-Target-Kommentaren, ADRs und Commits wieder auf (Baseline-Regelwerk
+`grundlagen-source-precedence.md` §ID-Schema als Klammer). Jede Anforderung trägt drei Pfade — Happy · Boundary ·
+Negative — plus Out-of-Scope (Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Akzeptanzkriterium). Eine Anforderung,
+deren Bedarf ersatzlos entfällt, wird **nicht gelöscht**, sondern trägt den Vermerk *zurückgezogen* im Titel; die Nummer
+bleibt vergeben (Baseline-Regelwerk `grundlagen-source-precedence.md` §Spec-Stratifizierung).
+
+Ein Pfad kann mehrere Szenarien enthalten; jedes Szenario steht in einem eigenen Punkt.
 
 ### LH-FA-01 — Quellenverwaltung
 
 **Beschreibung:** Das System muss Datenquellen einzeln aktivieren, deaktivieren und konfigurieren können. Je Quelle sind
-konfigurierbar: Abrufart (API, automatisierter Export oder manueller Dateiimport), Abrufintervall bei regelmäßig
-abgefragten Quellen, erforderliche Zugangsdaten nach LH-FA-15, freigegebene Nutzungsarten nach LH-RB-03, Kostenfreigabe
-nach LH-QA-08,
-Aufbewahrungsfrist nach LH-FA-13 und bei manuellen Quellen eine Aktualitätsfrist nach LH-QA-02. Der Betreiber wählt die
-Quellen selbst und bestätigt vor Nutzung die erforderlichen Berechtigungen und gegebenenfalls Kostenfreigaben. Neue
-Installationen beginnen ohne aktivierte externe Quellen. Eine deaktivierte Quelle nimmt keine neuen Daten auf, weder
-durch geplanten oder manuellen Abruf noch durch Dateiimport.
+konfigurierbar: Abrufart (API, automatisierter Export oder manueller Dateiimport), soweit LH-RB-02 mehrere für die
+Quelle vorsieht, Beginn des Datenausschnitts nach LH-FA-02, bei GDELT die Themenauswahl nach LH-RB-02, Abrufintervall
+bei regelmäßig abgefragten Quellen, erforderliche Zugangsdaten nach LH-FA-15, freigegebene Nutzungsarten nach LH-RB-03,
+Kostenangabe und Kostenfreigabe nach LH-QA-08, Aufbewahrungsfrist nach LH-FA-13 und bei manuellen Quellen eine
+Aktualitätsfrist nach LH-QA-02. Der Betreiber wählt die Quellen selbst und bestätigt vor Nutzung die erforderlichen
+Berechtigungen und gegebenenfalls Kostenfreigaben. Neue Installationen beginnen ohne aktivierte externe Quellen. Eine
+deaktivierte Quelle nimmt keine neuen Daten auf, weder durch geplanten oder manuellen Abruf noch durch Dateiimport.
 
 **Akzeptanzkriterien:**
 
@@ -63,9 +71,9 @@ durch geplanten oder manuellen Abruf noch durch Dateiimport.
   Konfiguration und Betriebsübersicht nutzbar und die fehlende Abdeckung wird angezeigt.
 - **Boundary:** Given ein unvollständiger Quellenentwurf, when er gespeichert wird, then wird er deaktiviert
   gespeichert.
-- **Negative:** Given ein ungültiges Intervall, fehlende erforderliche Zugangsdaten oder fehlende Betreiberbestätigung,
-  when die Aktivierung oder ein manueller Abruf angefordert wird, then wird die Aktion mit verständlicher Fehlermeldung
-  abgelehnt.
+- **Negative:** Given ein ungültiges Intervall, fehlende erforderliche Zugangsdaten, einen abgelehnten Zugang oder
+  fehlende Betreiberbestätigung, when die Aktivierung oder ein manueller Abruf angefordert wird, then wird die Aktion
+  mit verständlicher Fehlermeldung abgelehnt.
 - **Negative:** Given eine deaktivierte Quelle, when ein manueller Abruf oder Dateiimport angefordert wird, then wird er
   mit Hinweis auf die Deaktivierung abgelehnt.
 
@@ -76,20 +84,37 @@ durch geplanten oder manuellen Abruf noch durch Dateiimport.
 ### LH-FA-02 — Automatisierter Datenimport
 
 **Beschreibung:** Das System muss strukturierte Daten regelmäßig und auf Anforderung importieren. Regelmäßige Abrufe
-erfolgen nur, solange die Weboberfläche nach LH-FA-17 gestartet ist; bei deren Start wird ein überfälliger Abruf je
-Quelle genau einmal nachgeholt. Auch zulässige
-strukturierte Dateien müssen manuell importierbar sein. Quoten und Wartefristen der Quelle gelten auch bei
-Wiederholungen. Neue oder geänderte Datensätze müssen übernommen werden; unveränderte Datensätze dürfen nicht
-vervielfacht werden. Ein Lauf endet mit genau einem Ergebnis:
+erfolgen nur, solange die Weboberfläche nach LH-FA-17 gestartet ist. Für die Quellen, bei denen LH-RB-02 den manuellen
+Dateiimport vorsieht, müssen auch zulässige strukturierte Dateien importierbar sein. Neue oder geänderte Datensätze
+müssen übernommen werden; unveränderte Datensätze dürfen nicht vervielfacht werden und zählen als gültig verarbeitet.
+
+**Fälligkeit:** Eine aktivierte, regelmäßig abgefragte Quelle ist fällig, wenn seit dem Beginn ihres letzten Versuchs
+das Abrufintervall abgelaufen ist oder noch kein Versuch stattfand. Als Versuch zählt jeder geplante, manuelle oder
+einmalige Abruf; ein durch Beenden des Programms abgebrochener Lauf zählt nicht, die Quelle bleibt fällig. Beim Start
+der Weboberfläche wird jede fällige Quelle genau einmal abgerufen. Nach einem gescheiterten Lauf folgt der nächste
+automatische Lauf erst bei erneuter Fälligkeit. Wiederholt das System innerhalb eines Laufs einzelne Anfragen, gelten
+Quoten und Wartefristen der Quelle auch dafür.
+
+**Datenausschnitt:** Vorfälle und Nachrichtenmeldungen werden ab einem je Quelle einstellbaren Beginn übernommen;
+Vorgabe sind zwölf Monate vor der ersten Aktivierung der Quelle. Maßgeblich ist das Veröffentlichungsdatum des
+Datensatzes; Datensätze ohne dieses Datum werden übernommen. Das gilt auch für Dateiimporte; ausgelassene Datensätze
+werden gezählt. Verlegt der Betreiber den Beginn zurück oder erweitert er die Themenauswahl, lädt der nächste Abruf die
+fehlenden Datensätze nach, soweit die Quelle sie bereitstellt; reicht ihr Angebot nicht bis zum Beginn zurück, wird das
+angezeigt. Bei manuellen Quellen wirkt die Änderung beim nächsten Dateiimport. Ein später gelegter Beginn oder eine
+engere Themenauswahl löscht keine vorhandenen Daten. Schwachstellen und Bedrohungsindikatoren werden ohne zeitliche
+Grenze übernommen, soweit die Quelle sie bereitstellt.
+
+Ein Lauf endet mit genau einem Ergebnis:
 
 - **erfolgreich:** Alle gelieferten Datensätze wurden verarbeitet und waren gültig, oder die gültige Antwort war leer.
-- **teilweise erfolgreich:** Mindestens ein gültiger Datensatz wurde übernommen, aber einzelne Datensätze waren
-  fehlerhaft oder der Lauf brach vorzeitig ab. Gültige Datensätze bleiben erhalten, fehlerhafte werden gezählt.
-- **fehlgeschlagen:** Es wurde kein gültiger Datensatz übernommen und die Antwort war nicht leer und gültig.
+- **teilweise erfolgreich:** Mindestens ein gelieferter Datensatz war gültig, aber andere waren fehlerhaft oder der Lauf
+  brach vorzeitig ab. Gültige Datensätze bleiben erhalten, fehlerhafte werden gezählt.
+- **fehlgeschlagen:** Die Antwort blieb aus oder war als Ganzes nicht lesbar, oder kein gelieferter Datensatz war
+  gültig.
 
-Ein Lauf ist **vollständig durchlaufen**, wenn er erfolgreich war oder wenn er teilweise erfolgreich war und alle
-gelieferten Datensätze verarbeitet wurden. Nach einem nicht vollständig durchlaufenen Lauf darf ein erneuter Abruf keine
-Daten überspringen.
+Ein Lauf ist **vollständig durchlaufen**, wenn die Antwort lesbar war und alle gelieferten Datensätze verarbeitet
+wurden, unabhängig davon, ob sie gültig waren. Nach einem nicht vollständig durchlaufenen Lauf darf ein erneuter Abruf
+keine Daten überspringen.
 
 **Akzeptanzkriterien:**
 
@@ -100,11 +125,20 @@ Daten überspringen.
 - **Boundary:** Given eine Antwort oder Datei mit einem gültigen und einem ungültigen Datensatz, when sie verarbeitet
   wird, then wird der gültige übernommen, der ungültige gezählt und der Lauf als teilweise erfolgreich und vollständig
   durchlaufen ausgewiesen.
+- **Boundary:** Given eine lesbare Antwort, die nur einen fehlerhaften Datensatz enthält, when sie verarbeitet wird,
+  then ist der Lauf fehlgeschlagen, aber vollständig durchlaufen, und der fehlerhafte Datensatz wird gezählt.
 - **Boundary:** Given ein nach der Hälfte der Datensätze abgebrochener Lauf, auch durch Beenden des Programms, when die
   Quelle erneut abgerufen wird, then sind danach alle gelieferten gültigen Datensätze genau einmal vorhanden.
 - **Boundary:** Given eine aktivierte Quelle mit einem Intervall von 60 Minuten und ein seit drei Tagen beendetes
   Programm, when die Weboberfläche gestartet wird, then wird die Quelle einmal abgerufen, nicht für jedes versäumte
   Intervall.
+- **Boundary:** Given eine Vorfallquelle mit dem vorgegebenen Beginn, when sie einen vor 13 Monaten und einen vor elf
+  Monaten veröffentlichten Vorfall am Tag der ersten Aktivierung liefert, then wird nur der jüngere übernommen und der
+  ältere als ausgelassen gezählt.
+- **Boundary:** Given eine Quelle mit einem Intervall von 24 Stunden, when ihr Abruf nach einer Minute scheitert, then
+  beginnt der nächste automatische Abruf 24 Stunden nach dem Beginn des gescheiterten.
+- **Boundary:** Given eine Quelle mit einem Intervall von 24 Stunden und ein durch Beenden des Programms abgebrochener
+  Abruf, when die Weboberfläche fünf Minuten später gestartet wird, then wird die Quelle erneut abgerufen.
 - **Negative:** Given Timeout, Rate-Limit oder ungültiges Antwortformat, when ein Abruf scheitert, then bleiben
   vorhandene Daten erhalten, der Fehler wird erfasst und andere Quellen werden weiter verarbeitet.
 - **Negative:** Given eine Datei, die als Ganzes nicht lesbar ist oder nicht dem erwarteten Format entspricht, when sie
@@ -120,23 +154,38 @@ Daten überspringen.
 klassifizieren. Die Datenklasse folgt aus der Quelle: Strukturierte Vorfallquellen erzeugen Vorfälle automatisch,
 Nachrichtenquellen erzeugen ausschließlich Nachrichtenmeldungen. Aus einer Nachrichtenmeldung entsteht kein Vorfall ohne
 Entscheidung eines Betreibers. Betreiber müssen eine Nachrichtenmeldung mit einem bestehenden Vorfall verknüpfen, aus
-ihr einen neuen Vorfall anlegen und eine Verknüpfung wieder lösen können. Nachrichtenmeldungen werden nicht als Vorfälle
-gezählt.
+ihr einen neuen Vorfall anlegen und eine Verknüpfung wieder lösen können. Der letzte nicht zurückgezogene Quellenbeleg
+eines Vorfalls lässt sich weder lösen noch, wenn er von Hand erfasst ist, entfernen; ein irrtümlich angelegter Vorfall
+wird nach LH-FA-13 gelöscht. Nachrichtenmeldungen werden nicht als Vorfälle gezählt.
+
+Beim Anlegen eines Vorfalls aus einer Nachrichtenmeldung übernimmt das System Titel, Quellenlink und
+Veröffentlichungsdatum. Die übrigen Felder kann der Betreiber beim Anlegen oder später eintragen; seine Angaben sind als
+solche erkennbar, nicht ausgefüllte Felder bleiben unbekannt. Den Anfangsstatus regelt LH-FA-05.
 
 Vorfälle enthalten, soweit verfügbar, Titel, Organisation, Länder, Branchen, Angriffstypen, mutmaßliche Akteure,
-Ereignisdatum, Veröffentlichungsdatum und Quellenreferenz. Ursprüngliche Datenherkunft und erforderliche Quellenhinweise
-bleiben auch bei normalisierten Daten nachvollziehbar. Abrufzeit und fehlende Werte müssen eindeutig erkennbar sein.
+Ereignisdatum, Veröffentlichungsdatum und Quellenreferenz. Länder, Branchen und Angriffstypen werden auf gemeinsame,
+dokumentierte Wertelisten abgebildet, nach denen gefiltert und gruppiert wird. Der Originalwert der Quelle bleibt
+sichtbar; ein nicht zuordenbarer Wert wird als nicht zugeordnet ausgewiesen. Ursprüngliche Datenherkunft und
+erforderliche Quellenhinweise bleiben auch bei normalisierten Daten nachvollziehbar. Abrufzeit und fehlende Werte müssen
+eindeutig erkennbar sein.
 
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Given ein vollständiger Datensatz einer strukturierten Vorfallquelle, when er importiert wird, then
-  entsteht ein Vorfall, dessen gelieferte Felder einheitlich recherchierbar sind.
+  entsteht ein Vorfall, dessen gelieferte Felder recherchierbar sind.
 - **Happy Path:** Given eine Nachrichtenmeldung und ein bestehender Vorfall, when ein Betreiber beide verknüpft, then
   erscheint die Meldung als Quellenbeleg des Vorfalls und die Entscheidung wird mit Zeitpunkt protokolliert.
+- **Happy Path:** Given eine Nachrichtenmeldung ohne passenden Vorfall, when ein Betreiber daraus einen Vorfall anlegt
+  und Organisation und Land einträgt, then enthält der Vorfall diese Angaben sowie Titel, Link und
+  Veröffentlichungsdatum der Meldung, und die Meldung ist sein Quellenbeleg.
+- **Boundary:** Given zwei Quellen, die dieselbe Branche als „Healthcare“ und „Gesundheitswesen“ bezeichnen, when nach
+  dieser Branche gefiltert wird, then erscheinen die Vorfälle beider Quellen und die Originalwerte bleiben sichtbar.
 - **Boundary:** Given ein Vorfall ohne bekanntes Ereignisdatum oder Land, when er importiert wird, then werden diese
   Werte als unbekannt dargestellt, nicht geschätzt.
 - **Boundary:** Given eine importierte Nachrichtenmeldung, die einen Angriff beschreibt, when kein Betreiber sie
   zuordnet, then bleibt sie ausschließlich eine Nachrichtenmeldung.
+- **Negative:** Given ein Vorfall mit einem einzigen Quellenbeleg, when ein Betreiber dessen Verknüpfung lösen will,
+  then wird das mit Hinweis auf die Löschung nach LH-FA-13 abgelehnt.
 - **Negative:** Given ein Datensatz ohne verwertbare Identität oder Quellenbezug, when er verarbeitet wird, then wird er
   als fehlerhaft protokolliert und nicht als gültiger Vorfall veröffentlicht.
 
@@ -151,13 +200,20 @@ bleiben auch bei normalisierten Daten nachvollziehbar. Abrufzeit und fehlende We
 Dubletten, wenn beide folgenden Bedingungen erfüllt sind:
 
 - Die Organisationsnamen sind gleich, nachdem Groß- und Kleinschreibung, Satzzeichen, mehrfache Leerzeichen und
-  Rechtsformzusätze entfernt wurden.
+  Rechtsformzusätze entfernt wurden. Fehlende oder danach leere Namen gelten nie als gleich.
 - Die Ereignisdaten liegen höchstens 30 Kalendertage auseinander. Fehlt eines davon, gelten für beide die
   Veröffentlichungsdaten; fehlt auch davon eines, gilt die Bedingung als erfüllt.
 
-Eine quellenübergreifende Zusammenführung erfolgt nur durch dokumentierte Entscheidung eines Betreibers. Sie ist
-umkehrbar und erhält alle Quellenbelege. Explizit dokumentierte CVE-/OSV-Aliasse werden als Beziehungen zwischen
-Schwachstellenkennungen erhalten; bloße Namensähnlichkeit reicht dafür nicht aus.
+Vorfälle verschiedener Quellen werden nur durch dokumentierte Entscheidung eines Betreibers zusammengeführt. Die
+Zusammenführung ist umkehrbar und erhält alle Quellenbelege. Wird sie rückgängig gemacht, erhält jeder Vorfall Status
+und Belege von vor der Zusammenführung zurück, soweit sie noch vorhanden sind. Später hinzugekommene Belege ordnet der
+Betreiber dabei einem der Vorfälle zu, und beide werden zur erneuten Bewertung gekennzeichnet. Der Betreiber kann
+stattdessen festhalten, dass zwei Vorfälle keine Dubletten sind. Die Markierung dieses Paares entfällt dann und entsteht
+erst wieder, wenn er die Entscheidung widerruft. Beide Entscheidungen werden mit Zeitpunkt protokolliert.
+
+Schwachstellen mit derselben Kennung aus verschiedenen Quellen führt das System automatisch zusammen. Dasselbe gilt für
+Kennungen, die eine Quelle ausdrücklich als CVE-/OSV-Aliasse dokumentiert; bloße Namensähnlichkeit reicht nicht aus.
+Alle Kennungen, Quellenbelege und abweichenden Angaben bleiben sichtbar, und die Schwachstelle zählt einmal.
 
 **Akzeptanzkriterien:**
 
@@ -165,12 +221,21 @@ Schwachstellenkennungen erhalten; bloße Namensähnlichkeit reicht dafür nicht 
   existiert nur ein aktueller Quelldatensatz.
 - **Happy Path:** Given ein dokumentierter CVE-/OSV-Alias, when nach einer der beiden Kennungen gesucht wird, then ist
   die Schwachstelle unter beiden Kennungen auffindbar.
+- **Happy Path:** Given dieselbe CVE aus NVD und CISA KEV, when beide importiert sind, then gibt es ohne Zutun des
+  Betreibers eine Schwachstelle mit beiden Quellenbelegen, die einmal zählt.
 - **Boundary:** Given zwei Vorfälle verschiedener Quellen zu „Muster GmbH“ und „MUSTER“ mit Ereignisdaten im Abstand von
   30 Tagen, when sie verarbeitet werden, then bleiben sie getrennt und werden als mögliche Dubletten markiert.
 - **Boundary:** Given dieselben Vorfälle mit Ereignisdaten im Abstand von 31 Tagen, when sie verarbeitet werden, then
   werden sie nicht als mögliche Dubletten markiert.
+- **Boundary:** Given zwei Vorfälle verschiedener Quellen ohne Organisationsnamen mit gleichem Ereignisdatum, when sie
+  verarbeitet werden, then werden sie nicht als mögliche Dubletten markiert.
+- **Boundary:** Given zwei Vorfälle verschiedener Quellen mit gleichem Organisationsnamen ohne Ereignis- und
+  Veröffentlichungsdaten, when sie verarbeitet werden, then werden sie als mögliche Dubletten markiert.
+- **Boundary:** Given zwei als mögliche Dubletten markierte Vorfälle, when ein Betreiber sie als „keine Dublette“
+  einstuft und beide Quellen ihre Meldungen erneut liefern, then bleiben sie ohne Markierung getrennt.
 - **Boundary:** Given eine irrtümliche Zusammenführung, when ein Betreiber sie rückgängig macht, then bestehen beide
-  Vorfälle wieder getrennt mit allen Quellenbelegen.
+  Vorfälle wieder getrennt mit ihren früheren Status und allen Quellenbelegen und sind zur erneuten Bewertung
+  gekennzeichnet.
 - **Negative:** Given widersprüchliche Angaben zweier Quellen, when sie einem Vorfall zugeordnet werden, then bleiben
   beide Aussagen nachvollziehbar und der Konflikt wird sichtbar.
 
@@ -190,22 +255,32 @@ Schwachstellenkennungen erhalten; bloße Namensähnlichkeit reicht dafür nicht 
 Berichterstattung ist unabhängig, wenn sie nicht vom Akteur stammt und den Vorfall auf mindestens einen Beleg stützt,
 der nicht auf die Behauptung des Akteurs zurückgeht.
 
-Den Anfangsstatus vergibt das System beim Import nach einer festen, dokumentierten und einsehbaren Regel je Quelle. Jede
-spätere Statusänderung entscheidet ein Betreiber; ausgenommen ist die automatische Kennzeichnung zurückgezogener
-Vorfälle. Beim Zusammenführen von Vorfällen legt der Betreiber den Status fest. Frühere Status bleiben nachvollziehbar,
-Widersprüche werden zusätzlich ausgewiesen.
+Den Anfangsstatus vergibt das System beim Import nach einer festen, dokumentierten und einsehbaren Regel je Quelle
+(LH-RB-02). Legt ein Betreiber einen Vorfall aus einer Nachrichtenmeldung an, ist der Anfangsstatus unbekannt, sofern er
+nicht mit Begründung einen anderen wählt. Jede spätere Statusänderung entscheidet ein Betreiber; ausgenommen ist die
+automatische Kennzeichnung zurückgezogener Vorfälle. Beim Zusammenführen von Vorfällen legt der Betreiber den Status
+fest. Frühere Status bleiben nachvollziehbar, Widersprüche werden zusätzlich ausgewiesen.
 
-Zieht eine Quelle ihre Meldung zurück und verbleiben andere Quellenbelege, wird der Vorfall zur erneuten Bewertung durch
-einen Betreiber gekennzeichnet und behält bis dahin seinen Status. Verbleibt kein Quellenbeleg, kennzeichnet das System
-den Vorfall als **zurückgezogen**. Diese Kennzeichnung besteht zusätzlich zum letzten Verifizierungsstatus und entfällt,
-wenn ein neuer Quellenbeleg hinzukommt.
+Quellenbelege eines Vorfalls sind seine Quellenmeldungen, verknüpfte Nachrichtenmeldungen und Belege, die der Betreiber
+von Hand erfasst. Ein von Hand erfasster Beleg besteht aus Link, Titel, Herausgeber und Veröffentlichungsdatum, ist als
+solcher gekennzeichnet und kann geändert und nach LH-FA-03 entfernt werden; das System ruft den Link nicht ab. Beim
+Wechsel zu bestätigt benennt der Betreiber den Beleg, der die ausdrückliche Bestätigung enthält. Das System prüft, dass
+ein Beleg benannt ist, nicht dessen Inhalt.
+
+Zieht eine Quelle ihre Meldung zurück oder entfällt ein Beleg und verbleiben andere nicht zurückgezogene Quellenbelege,
+wird der Vorfall zur erneuten Bewertung durch einen Betreiber gekennzeichnet und behält bis dahin seinen Status. Die
+Kennzeichnung endet, wenn der Betreiber die Bewertung abschließt und den Status dabei bestätigt oder ändert; der
+Abschluss wird protokolliert und lässt sich widerrufen. Sind alle vorhandenen Quellenbelege zurückgezogen, kennzeichnet
+das System den Vorfall als **zurückgezogen**, gleich wodurch dieser Zustand entstand. Diese Kennzeichnung besteht
+zusätzlich zum letzten Verifizierungsstatus und entfällt, wenn ein nicht zurückgezogener Quellenbeleg hinzukommt.
 
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Given eine Behauptung einer Ransomware-Gruppe aus einer Quelle mit der Regel „behauptet“, when sie
   importiert wird, then erscheint der Vorfall als behauptet mit Quellenbezug.
-- **Happy Path:** Given ein Vorfall mit verknüpfter ausdrücklicher Bestätigung der betroffenen Organisation, when ein
-  Betreiber den Status auf bestätigt setzt, then wird er mit Beleg, Begründung und Zeitpunkt gespeichert.
+- **Happy Path:** Given ein Vorfall und eine Bestätigung auf der Website der betroffenen Organisation, when ein
+  Betreiber sie von Hand als Beleg erfasst, benennt und den Status auf bestätigt setzt, then wird er mit Beleg,
+  Begründung und Zeitpunkt gespeichert.
 - **Boundary:** Given ein behaupteter Vorfall, when ein Betreiber unabhängige Berichterstattung ohne Bestätigung
   verknüpft und den Status auf berichtet setzt, then gilt der Vorfall als berichtet und der frühere Status bleibt
   einsehbar.
@@ -213,8 +288,14 @@ wenn ein neuer Quellenbeleg hinzukommt.
   Vorfall als zurückgezogen gekennzeichnet.
 - **Boundary:** Given ein Vorfall mit zwei Quellenbelegen, when eine Quelle ihren zurückzieht, then behält der Vorfall
   seinen Status und wird zur erneuten Bewertung gekennzeichnet.
-- **Negative:** Given ein Statuswechsel zu bestätigt ohne verknüpften Quellenbeleg, when er angefordert wird, then wird
-  er abgelehnt.
+- **Boundary:** Given ein Vorfall mit einem zurückgezogenen und einem gültigen Quellenbeleg, when für den gültigen die
+  Aufbewahrungsfrist abläuft, then wird der Vorfall als zurückgezogen gekennzeichnet.
+- **Boundary:** Given ein zur erneuten Bewertung gekennzeichneter Vorfall, when ein Betreiber die Bewertung ohne
+  Statusänderung abschließt, then entfällt die Kennzeichnung und der Abschluss ist mit Zeitpunkt protokolliert.
+- **Boundary:** Given eine Nachrichtenmeldung, when ein Betreiber daraus ohne Statuswahl einen Vorfall anlegt, then ist
+  dessen Status unbekannt.
+- **Negative:** Given ein behaupteter Vorfall mit der Meldung einer Ransomware-Quelle, when ein Betreiber den Status auf
+  bestätigt setzt, ohne den Beleg mit der Bestätigung zu benennen, then wird der Wechsel abgelehnt.
 - **Negative:** Given ein behaupteter Vorfall, when eine weitere Meldung importiert oder verknüpft wird, then ändert
   sich der Status dadurch nicht automatisch.
 
@@ -226,8 +307,8 @@ Unabhängigkeit.
 ### LH-FA-06 — Recherche und Filterung
 
 **Beschreibung:** Anwender müssen Vorfälle nach Freitext, Zeitraum, Land, Branche, Angriffstyp, Akteur, Quelle,
-Verifizierungsstatus und Kennzeichnung als zurückgezogen filtern und sortieren können. Für die Filterung gelten folgende
-Regeln:
+Verifizierungsstatus und Kennzeichnung (mögliche Dublette, zur erneuten Bewertung, zurückgezogen) filtern und sortieren
+können. Für die Filterung gelten folgende Regeln:
 
 - **Freitext** durchsucht Titel, Organisation und Akteur ohne Unterscheidung von Groß- und Kleinschreibung und findet
   auch Wortteile.
@@ -235,11 +316,18 @@ Regeln:
 - **Zeitraum:** Ereignis- und Veröffentlichungszeitraum sind getrennt auswählbar. Datumsgrenzen sind einschließlich des
   gewählten Kalendertags. „Letzte n Tage“ umfasst den heutigen und die n − 1 vorhergehenden Kalendertage.
 - **Veröffentlichungsdatum eines Vorfalls** ist das früheste bekannte Veröffentlichungsdatum seiner nicht
-  zurückgezogenen Quellenmeldungen; bei zurückgezogenen Vorfällen das früheste aller Quellenmeldungen.
+  zurückgezogenen Quellenbelege nach LH-FA-05, also auch verknüpfter Nachrichtenmeldungen; bei zurückgezogenen Vorfällen
+  das früheste aller Quellenbelege.
 - **Zeitzone:** Kalendertage beziehen sich auf die vom Betreiber systemweit eingestellte und in der Oberfläche
-  angezeigte Zeitzone. Reine Datumsangaben gelten ohne Umrechnung für den genannten Kalendertag.
+  angezeigte Zeitzone; Ausgangswert ist die Zeitzone des Rechners. Reine Datumsangaben gelten ohne Umrechnung für den
+  genannten Kalendertag.
+- **Ungenaue Daten:** Ein nur auf Monat oder Jahr genaues Datum erfüllt einen Zeitfilter, wenn es sich mit dem Zeitraum
+  überschneidet, und wird ungenau angezeigt. Für Reihenfolge und Abstände zählt sein erster Tag.
 - **Unbekannte Daten** werden bei Zeitfiltern ausgeschlossen und sind separat auswählbar.
-- **Sortierung:** Gleichstände werden stabil nach Vorfall-ID sortiert.
+- **Zurückgezogene** Einträge sind standardmäßig ausgeblendet und zuschaltbar; die Zahl dadurch ausgeblendeter Treffer
+  wird genannt.
+- **Sortierung:** Auch bei gleichen Sortierwerten ist die Reihenfolge eindeutig und bei unverändertem Datenbestand immer
+  dieselbe.
 
 **Akzeptanzkriterien:**
 
@@ -248,6 +336,12 @@ Regeln:
   der sechs vorhergehenden Kalendertage fällt, in der gewählten Sortierung.
 - **Boundary:** Given ein Vorfall mit Quellenmeldungen vom 1. und 10. März, when nach dem Veröffentlichungszeitraum 5.
   bis 15. März gefiltert wird, then erscheint er nicht; beim Zeitraum 1. bis 5. März erscheint er.
+- **Boundary:** Given ein Vorfall mit einer Quellenmeldung vom 10. März und einer verknüpften Nachrichtenmeldung vom 1.
+  März, when er angezeigt wird, then ist sein Veröffentlichungsdatum der 1. März.
+- **Boundary:** Given ein Vorfall mit dem Ereignisdatum „März 2026“, when nach dem Ereigniszeitraum 20. März bis 5.
+  April 2026 gefiltert wird, then erscheint er mit der Angabe „März 2026“.
+- **Boundary:** Given ein passender zurückgezogener Vorfall, when ohne Zuschaltung gesucht wird, then erscheint er nicht
+  und ein ausgeblendeter Treffer wird genannt.
 - **Boundary:** Given keine passenden Vorfälle, when gesucht wird, then erscheint eine leere Ergebnisliste mit
   entsprechendem Hinweis.
 - **Negative:** Given ein Enddatum vor dem Startdatum, when gesucht wird, then wird die Abfrage mit verständlichem
@@ -261,7 +355,7 @@ Regeln:
 
 **Beschreibung:** Jeder Vorfall muss mit verfügbaren Metadaten, Status, Statusverlauf, Kennzeichnungen, Zeitangaben,
 Quellenlinks, erforderlichen Anbieterhinweisen und gegebenenfalls widersprüchlichen Angaben angezeigt werden. Die
-Veröffentlichungsdaten der einzelnen Quellenmeldungen bleiben sichtbar.
+Veröffentlichungsdaten der einzelnen Quellenbelege bleiben sichtbar.
 
 **Akzeptanzkriterien:**
 
@@ -281,8 +375,10 @@ Veröffentlichungsdaten der einzelnen Quellenmeldungen bleiben sichtbar.
 darstellen. Zählgrundlage, Zeitraum, Statusfilter und Datenstand müssen sichtbar sein. Gezählt werden eindeutige
 Vorfall-IDs, nicht Quellenmeldungen; mögliche Dubletten bleiben bis zur bestätigten Zusammenführung getrennt und werden
 als solche ausgewiesen. Nachrichtenmeldungen, Schwachstellen und Bedrohungsindikatoren werden separat gezählt. Als
-zurückgezogen gekennzeichnete Vorfälle werden standardmäßig ausgeschlossen und sind zuschaltbar. Zeitreihen verwenden
-die ausdrücklich gewählte Datumsart; für das Veröffentlichungsdatum gilt die Regel aus LH-FA-06.
+zurückgezogen gekennzeichnete Einträge aller Datenklassen werden standardmäßig ausgeschlossen und sind zuschaltbar.
+Zeitreihen verwenden die ausdrücklich gewählte Datumsart; für das Veröffentlichungsdatum gilt die Regel aus LH-FA-06.
+Ist ein Datum ungenauer als die Zeitstufe der Zeitreihe, wird der Eintrag nicht einem Tag oder Monat zugerechnet,
+sondern getrennt als ungenau datiert ausgewiesen.
 
 Hat ein Vorfall mehrere Werte in einer Kategorie, zählt er je Wert einmal und in der Gesamtzahl einmal. Das gilt auch,
 wenn die Werte aus widersprüchlichen Angaben verschiedener Quellen stammen; solche Vorfälle werden zusätzlich als
@@ -301,8 +397,11 @@ widersprüchlich ausgewiesen. Die Summe der Kategorien kann die Gesamtzahl über
   gruppiert wird, then zählt er insgesamt einmal, je Land einmal und wird als widersprüchlich ausgewiesen.
 - **Boundary:** Given ein als zurückgezogen gekennzeichneter und ein Vorfall mit Status unbekannt, when das Lagebild
   ohne weitere Filter angezeigt wird, then zählt nur der Vorfall mit Status unbekannt.
-- **Negative:** Given eine nicht erreichbare Quelle, when das Lagebild geöffnet wird, then wird die eingeschränkte
-  Aktualität angezeigt und nicht als null Angriffe interpretiert.
+- **Boundary:** Given ein Vorfall mit dem Ereignisdatum „2026“, when eine monatliche Zeitreihe nach Ereignisdatum
+  angezeigt wird, then zählt er nicht im Januar, sondern als ungenau datiert.
+- **Negative:** Given eine Quelle, deren letzter Abruf fehlgeschlagen ist, when das Lagebild geöffnet wird, then
+  erscheinen ein Hinweis auf den Fehler und der Datenstand der Quelle, auch wenn sie nach LH-QA-02 noch als aktuell
+  gilt; fehlende Daten werden nicht als null Angriffe dargestellt.
 
 **Out-of-Scope:** Prognose zukünftiger Angriffe und Hochrechnung auf alle weltweiten Angriffe.
 
@@ -313,18 +412,20 @@ widersprüchlich ausgewiesen. Die Summe der Kategorien kann die Gesamtzahl über
 **Beschreibung:** Importierte normalisierte Daten aller Datenklassen müssen über eine dokumentierte lesende
 Schnittstelle sowie als JSON und CSV exportierbar sein. Filter und stabile Seitennavigation müssen unterstützt werden.
 Die Schnittstelle ist nur im Rahmen von LH-QA-11 erreichbar. Hat der Betreiber den Export für eine Quelle nicht
-freigegeben, werden deren Daten weder exportiert noch über die lesende Schnittstelle ausgegeben. Lizenzbedingt nicht
-exportierbare Felder werden ausgelassen und die Einschränkung wird angezeigt; zulässige Quellenreferenzen bleiben
-erhalten.
+freigegeben, werden deren Daten weder exportiert noch über die lesende Schnittstelle ausgegeben; für Einträge mit
+Belegen mehrerer Quellen gilt LH-RB-03. Lizenzbedingt nicht exportierbare Felder werden ausgelassen und die
+Einschränkung wird angezeigt; zulässige Quellenreferenzen bleiben erhalten.
 
 **Akzeptanzkriterien:**
 
-- **Happy Path:** Given eine gültige gefilterte Abfrage, when Daten exportiert werden, then entsprechen sie der
-  Recherche einschließlich zulässiger Quellenbelege und erforderlicher Quellenhinweise.
+- **Happy Path:** Given eine gültige gefilterte Abfrage, when Daten exportiert werden, then entsprechen sie, soweit
+  freigegeben, der Recherche einschließlich zulässiger Quellenbelege und erforderlicher Quellenhinweise.
 - **Boundary:** Given mehr Treffer als eine Ergebnisseite umfasst, when alle Seiten eines unveränderten Datenbestands
   abgerufen werden, then fehlen keine Treffer und keine erscheinen doppelt.
 - **Boundary:** Given eine Quelle mit einzelnen gesperrten Feldern, when ihre Daten exportiert werden, then fehlen diese
   Felder und die Einschränkung ist ausgewiesen.
+- **Boundary:** Given ein Vorfall mit Belegen aus Quelle A ohne und Quelle B mit Exportfreigabe, when er exportiert
+  wird, then enthält der Export nur Werte und Belege aus B und weist die Einschränkung aus.
 - **Negative:** Given eine Quelle ohne Exportfreigabe, when ihre Daten exportiert oder über die Schnittstelle abgerufen
   werden, then werden sie nicht ausgegeben und die Einschränkung ist ausgewiesen.
 - **Negative:** Given ungültige Filter, when die Schnittstelle aufgerufen wird, then liefert sie einen dokumentierten
@@ -338,11 +439,13 @@ erhalten.
 
 **Beschreibung:** Das System muss CVE- und Open-Source-Schwachstellen recherchierbar machen, einschließlich betroffener
 Produkte, verfügbarer Schweregrade und Kennzeichnung nachweislich ausgenutzter Schwachstellen. Filterbar sind Kennung,
-Freitext über Kennung, Beschreibung und Produkt, Produkt, Schweregrad, bekannte Ausnutzung, Quelle und
-Veröffentlichungszeitraum; für Freitextvergleich, Kombination, Datumsgrenzen, Zeitzone und unbekannte Daten gelten die
-Regeln aus LH-FA-06, Gleichstände werden nach Kennung sortiert. Jede Schwachstelle muss mit ihren verfügbaren Angaben,
-Aliassen und Quellenbelegen in einer Detailansicht anzeigbar sein. CVE-Einträge dürfen nicht als einzelne Cyberangriffe
-gezählt werden.
+Freitext über Kennung, Beschreibung und Produkt, Produkt, Schweregrad, bekannte Ausnutzung, Quelle,
+Veröffentlichungszeitraum und Kennzeichnung als zurückgezogen; im Übrigen gelten die Regeln aus LH-FA-06. Nennen Quellen
+verschiedene Schweregrade, erfüllt jeder davon den Filter. Veröffentlichungsdatum einer Schwachstelle ist das früheste
+bekannte Datum ihrer nicht zurückgezogenen Quellendatensätze, bei zurückgezogenen das früheste aller; die einzelnen
+Daten bleiben sichtbar. Jede Schwachstelle muss mit ihren verfügbaren Angaben, Aliassen, Kennzeichnung und
+Quellenbelegen in einer Detailansicht anzeigbar sein. CVE-Einträge dürfen nicht als einzelne Cyberangriffe gezählt
+werden.
 
 **Akzeptanzkriterien:**
 
@@ -350,6 +453,8 @@ gezählt werden.
   Ausnutzung mit Quelle sichtbar.
 - **Happy Path:** Given Schwachstellen mehrerer Produkte, when nach einem Produkt und bekannter Ausnutzung gefiltert
   wird, then erscheinen nur Schwachstellen, die beide Bedingungen erfüllen.
+- **Boundary:** Given eine CVE mit Veröffentlichungsdatum 1. März bei NVD und 10. März bei CISA KEV, when nach dem
+  Zeitraum 5. bis 15. März gefiltert wird, then erscheint sie nicht; beim Zeitraum 1. bis 5. März erscheint sie.
 - **Boundary:** Given eine Schwachstelle ohne CVSS-Wert, when sie angezeigt wird, then steht der Schweregrad auf
   unbekannt.
 - **Negative:** Given eine ungültige CVE-ID als exakter CVE-Filter, when gesucht wird, then wird ein Validierungsfehler
@@ -388,11 +493,11 @@ Dateiimport samt Datenstand angezeigt; ohne eingestellte Aktualitätsfrist wird 
 **Beschreibung:** Das System muss verfügbare technische Bedrohungsindikatoren (IP-Adressen, Domains, URLs und
 Datei-Hashes) getrennt von Vorfällen recherchierbar machen, einschließlich Typ, Quelle und Beobachtungszeit soweit
 vorhanden. Filterbar sind Typ, Wert, Quelle, Beobachtungszeitraum und Gültigkeit (gültig, abgelaufen, zurückgezogen,
-unbekannt); für Kombination, Datumsgrenzen, Zeitzone und unbekannte Daten gelten die Regeln aus LH-FA-06, Gleichstände
-werden nach Typ und Wert sortiert. Jeder Indikator muss mit seinen verfügbaren Angaben und Quellenbelegen in einer
-Detailansicht anzeigbar sein. Quellenseitig bekannte Gültigkeitsfristen und Rücknahmen müssen berücksichtigt werden.
-Abgelaufene oder zurückgezogene Indikatoren werden nicht als aktuell gültig dargestellt; fehlende Gültigkeitsangaben
-bleiben unbekannt. URLs müssen als nicht automatisch aufgerufene Daten behandelt werden.
+unbekannt); für Kombination, Datumsgrenzen, Zeitzone, ungenaue und unbekannte Daten und Sortierung gelten die Regeln aus
+LH-FA-06. Jeder Indikator muss mit seinen verfügbaren Angaben und Quellenbelegen in einer Detailansicht anzeigbar sein.
+Quellenseitig bekannte Gültigkeitsfristen und Rücknahmen müssen berücksichtigt werden. Abgelaufene oder zurückgezogene
+Indikatoren werden nicht als aktuell gültig dargestellt; fehlende Gültigkeitsangaben bleiben unbekannt. URLs müssen als
+nicht automatisch aufgerufene Daten behandelt werden.
 
 **Akzeptanzkriterien:**
 
@@ -415,27 +520,67 @@ Aufbewahrungsfristen je Quelle festlegen und Daten bei Fristablauf oder berechti
 Gesetzliche und vertragliche Vorgaben haben Vorrang. Das bloße Fehlen eines Datensatzes in einem zeitlich begrenzten
 Feed gilt nicht als Rücknahme.
 
-Gelöschte Inhalte dürfen weder durch erneuten Import noch durch Wiederherstellung einer Sicherung zurückkehren. Dafür
-darf ausschließlich ein Löschvermerk aus Quelle, Quellenidentität, Löschzeitpunkt und Löschgrund erhalten bleiben;
-gelöschte Inhalte enthält er nicht. Enthält die Quellenidentität selbst zu löschende Angaben, wird sie nur in nicht
-rückrechenbarer Form aufbewahrt.
+Nimmt eine Quelle einen Datensatz zurück, wird er als zurückgezogen gekennzeichnet und bleibt nachvollziehbar; für
+Vorfälle gilt LH-FA-05, für Bedrohungsindikatoren LH-FA-12. Eine Schwachstelle mit Datensätzen mehrerer Quellen gilt
+erst als zurückgezogen, wenn alle vorhandenen zurückgezogen sind; vorher ist nur der einzelne Datensatz gekennzeichnet.
+
+Die Aufbewahrungsfrist wirkt je Datensatz einer Quelle. Sie beginnt mit seiner letzten Übernahme oder Änderung aus der
+Quelle; liefert die Quelle ihn unverändert erneut, verlängert das die Frist nicht. Von Hand erfasste Belege haben keine
+eigene Frist. Beim Löschen wählt der Betreiber einen einzelnen Datensatz einer Quelle oder einen ganzen Vorfall. Mit
+einem Vorfall werden seine Quellenmeldungen und von Hand erfassten Belege gelöscht; verknüpfte Nachrichtenmeldungen
+bleiben als Nachrichtenmeldungen bestehen.
+
+Wird ein Datensatz durch Frist oder Löschung entfernt, entfallen seine Werte. Ein Vorfall oder eine Schwachstelle mit
+weiteren Belegen bleibt mit deren Werten bestehen; ein Vorfall wird dabei nach LH-FA-05 zur erneuten Bewertung
+gekennzeichnet. Ist kein Datensatz einer Quelle mehr vorhanden, wird der Eintrag entfernt und nicht als zurückgezogen
+gekennzeichnet; bei einem Vorfall zählen dafür Quellenmeldungen und verknüpfte Nachrichtenmeldungen, und seine von Hand
+erfassten Belege werden mit entfernt.
+
+Vom Betreiber gelöschte Datensätze dürfen durch erneuten Import nicht zurückkehren, auch nicht in geänderter Fassung.
+Nach Fristablauf entfernte Datensätze werden nicht wieder aufgenommen, solange die Quelle sie unverändert liefert; eine
+geänderte Fassung wird mit neuer Frist übernommen. Dafür darf ausschließlich ein Löschvermerk aus Quelle,
+Quellenidentität, Löschzeitpunkt, Löschgrund und, bei Fristablauf, einem Merkmal zum Erkennen von Änderungen erhalten
+bleiben; gelöschte Inhalte enthält er nicht. Dieses Merkmal und eine Quellenidentität, die selbst zu löschende Angaben
+enthält, werden nur in einer Form aufbewahrt, aus der sich die Angaben allein mit Datenbestand und Löschvermerk nicht
+bestimmen lassen, auch nicht durch Ausprobieren bekannter Werte.
+
+Bei der Wiederherstellung einer Sicherung wendet das System alle Löschvermerke an, die in der Sicherung oder im noch
+vorhandenen Datenbestand stehen. Können Löschvermerke fehlen, etwa nach einem Ausfall des Datenträgers, nennt es die
+Zeit seit der Sicherung als betroffenen Zeitraum. Lassen sich vorhandene Löschvermerke nicht anwenden, etwa weil ein
+dafür nötiger Schlüssel fehlt, nennt es deren Anzahl und die Löschzeitpunkte. Beides geschieht vor dem ersten Abruf,
+damit der Betreiber die Löschungen wiederholen oder die Quelle vorher deaktivieren kann.
 
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Given eine korrigierte Meldung, when sie erneut importiert wird, then wird der aktuelle Stand
   angezeigt und die Änderung mit zulässigen Metadaten nachvollziehbar dokumentiert.
 - **Happy Path:** Given ein vorhandener Datensatz, when ein Betreiber ihn mit Begründung löscht, then ist er aus
-  Recherche, Statistik, Export und Schnittstelle entfernt und die Löschung ist ohne die gelöschten Inhalte
-  protokolliert.
-- **Boundary:** Given eine zurückgezogene Schwachstelle, when die Rücknahme importiert wird, then wird sie nicht mehr
-  als aktuell gültig angezeigt; für Vorfälle gilt LH-FA-05.
+  Recherche, Statistik, Export und Schnittstelle entfernt, die Löschung ist ohne die gelöschten Inhalte protokolliert
+  und der Betreiber wird darauf hingewiesen, dass vorhandene Sicherungen die Inhalte bis zu ihrer Ablösung noch
+  enthalten können.
+- **Boundary:** Given eine zurückgezogene Schwachstelle, when die Rücknahme importiert wird, then ist sie als
+  zurückgezogen gekennzeichnet und standardmäßig ausgeblendet.
 - **Boundary:** Given ein Datensatz am Ende seiner Aufbewahrungsfrist, when die Frist erreicht wird, then wird er aus
   Recherche, Statistik, Export und Schnittstelle entfernt; läuft die Frist bei beendetem Programm ab, geschieht das beim
   nächsten Start, bevor Daten angezeigt oder ausgegeben werden.
-- **Boundary:** Given eine Sicherung, die einen später gelöschten Datensatz enthält, when sie wiederhergestellt wird,
-  then ist der Datensatz vor der Freigabe des Systems für Anwender wieder entfernt.
-- **Negative:** Given ein gelöschter Datensatz, when die Quelle ihn erneut liefert, then wird er nicht wieder
-  aufgenommen.
+- **Boundary:** Given eine Sicherung, die einen später gelöschten Datensatz enthält, und ein noch lesbarer Datenbestand
+  mit dem Löschvermerk, when sie wiederhergestellt wird, then ist der Datensatz vor der Freigabe des Systems für
+  Anwender wieder entfernt.
+- **Boundary:** Given eine Sicherung vom Montag, ein am Dienstag gelöschter Datensatz und ein am Mittwoch ausgefallener
+  Datenträger, when die Sicherung auf einem neuen Datenträger wiederhergestellt wird, then nennt das System die Zeit
+  seit der Sicherung als Zeitraum, für den Löschungen fehlen können.
+- **Boundary:** Given eine Sicherung mit geschützten Löschvermerken und ein neuer Rechner ohne den zugehörigen
+  Schlüssel, when sie wiederhergestellt wird, then nennt das System vor dem ersten Abruf Anzahl und Löschzeitpunkte der
+  nicht anwendbaren Löschvermerke.
+- **Boundary:** Given eine CVE mit Datensätzen aus OSV und NVD, when OSV seinen zurückzieht, then bleibt die
+  Schwachstelle ohne Zuschaltung sichtbar und nur der OSV-Datensatz ist als zurückgezogen gekennzeichnet.
+- **Boundary:** Given ein Vorfall mit Belegen aus zwei Quellen, when die Frist für den Datensatz der einen abläuft, then
+  bleibt der Vorfall mit den Werten der anderen bestehen und ist zur erneuten Bewertung gekennzeichnet; läuft auch deren
+  Frist ab, ist er samt von Hand erfassten Belegen entfernt.
+- **Boundary:** Given ein nach Fristablauf entfernter Datensatz, when die Quelle ihn unverändert liefert, then wird er
+  nicht aufgenommen; liefert sie ihn geändert, wird er mit neuer Frist aufgenommen.
+- **Negative:** Given ein vom Betreiber gelöschter Datensatz mit Löschvermerk, when die Quelle ihn unverändert oder
+  geändert erneut liefert, then wird er nicht wieder aufgenommen.
 
 **Out-of-Scope:** Unbegrenzte Archivierung und Wiederherstellung rechtmäßig gelöschter Inhalte.
 
@@ -446,16 +591,16 @@ rückrechenbarer Form aufbewahrt.
 **Beschreibung:** Das System muss eine browserbasierte Benutzeroberfläche bereitstellen, über die sämtliche interaktiven
 Funktionen ohne Anmeldung nutzbar sind. Dazu gehören Recherche und Auswertung aller vorgesehenen Datenklassen,
 Detailansichten, zulässige Exporte, Quellenverwaltung, Quellenzugänge, manuelle Abrufe und Dateiimporte, fachliche
-Entscheidungen, Korrekturen, Löschung und Betriebsübersicht. Automatisierte Abrufe und maschinenlesbarer Zugriff bleiben
-bei laufendem Programm unabhängig von einem geöffneten Browser nutzbar. Die Oberfläche muss Ladezustände, leere
-Ergebnisse und
-Fehler unterscheidbar anzeigen.
+Entscheidungen, Korrekturen, Löschung, Sicherung auf Anforderung und Betriebsübersicht. Die Wiederherstellung einer
+Sicherung ist der Kommandozeile vorbehalten. Automatisierte Abrufe und maschinenlesbarer Zugriff bleiben bei laufendem
+Programm unabhängig von einem geöffneten Browser nutzbar. Die Oberfläche muss Ladezustände, leere Ergebnisse und Fehler
+unterscheidbar anzeigen.
 
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Given ein vorbereiteter Datenbestand, when ein Anwender die interaktiven Funktionen aus LH-FA-01 bis
-  LH-FA-13, LH-FA-15 und LH-FA-16 im Browser ausführt, then sind die jeweiligen fachlichen Ergebnisse ohne Kommandozeile
-  oder direkte Schnittstellenaufrufe erreichbar.
+  LH-FA-13, LH-FA-15 und LH-FA-16 sowie eine Sicherung im Browser ausführt, then sind die jeweiligen fachlichen
+  Ergebnisse ohne Kommandozeile oder direkte Schnittstellenaufrufe erreichbar.
 - **Happy Path:** Given eine gestartete Weboberfläche, eine aktivierte Quelle und ein geschlossener Browser, when der
   nächste geplante Abruf fällig ist, then wird er ausgeführt.
 - **Boundary:** Given ein leerer Datenbestand, when eine Ansicht geöffnet wird, then wird das leere Ergebnis eindeutig
@@ -477,10 +622,16 @@ verlangt, zum Beispiel API-Schlüssel oder Benutzername und Passwort des Anbiete
 Zugang erforderlich, optional oder nicht vorgesehen ist.
 
 Betreiber müssen je Quelle einen Zugang hinterlegen, ersetzen, prüfen und entfernen können. Die Prüfung stellt mit
-höchstens einem Abruf unter Einhaltung der Quoten fest, ob der Anbieter den Zugang annimmt. Angezeigt werden Status
-(nicht hinterlegt, ungeprüft, gültig, abgelehnt), Zeitpunkt der letzten Prüfung und, soweit bekannt, das Ablaufdatum,
-nie die Zugangsdaten selbst; deren Schutz regelt LH-QA-03. Ein optionaler Zugang, der fehlt, verhindert die Aktivierung
-der Quelle nicht.
+höchstens einem Abruf unter Einhaltung der Quoten und der Kostenfreigabe nach LH-QA-08 fest, ob der Anbieter den Zugang
+annimmt. Angezeigt werden Status (nicht hinterlegt, ungeprüft, gültig, abgelehnt), Zeitpunkt der letzten Prüfung und,
+soweit bekannt, das Ablaufdatum, nie die Zugangsdaten selbst; deren Schutz regelt LH-QA-03. Ein optionaler Zugang, der
+fehlt, verhindert die Aktivierung der Quelle nicht.
+
+Eine Quelle kann mit ungeprüftem Zugang aktiviert werden, mit abgelehntem nicht. Nimmt der Anbieter den Zugang bei einer
+Prüfung oder einem Abruf an, ist der Status gültig. Antwortet er nicht, bleibt der Status unverändert und der Fehler
+wird angezeigt. Wird der Zugang einer aktivierten Quelle abgelehnt, ruft das System sie nicht mehr ab, bis der Betreiber
+den Zugang ersetzt, erfolgreich prüft oder, wenn er optional ist, entfernt; ein Abruf ohne Zugang ersetzt den
+abgelehnten nicht von selbst.
 
 **Akzeptanzkriterien:**
 
@@ -492,9 +643,14 @@ der Quelle nicht.
   den neuen Zugang und die gespeicherten Daten der Quelle bleiben unverändert.
 - **Boundary:** Given eine aktivierte Quelle mit erforderlichem Zugang, when ein Betreiber ihn nach Bestätigung
   entfernt, then wird die Quelle deaktiviert und die Zugangsdaten sind aus dem Datenbestand gelöscht.
+- **Boundary:** Given ein Zugang mit Status gültig, when die Prüfung wegen einer Zeitüberschreitung ohne Antwort bleibt,
+  then bleibt der Status gültig und der Fehler wird angezeigt.
+- **Boundary:** Given eine Quelle mit abgelehntem optionalem Zugang, when ein Betreiber ihn entfernt, then wird die
+  Quelle ohne Zugang mit den dafür geltenden Quoten abgerufen.
 - **Negative:** Given Zugangsdaten, die der Anbieter ablehnt, when sie geprüft oder bei einem Abruf verwendet werden,
-  then ist der Status abgelehnt, der Fehler ist als Authentifizierungsfehler ohne die Zugangsdaten sichtbar und bis zur
-  Ersetzung oder erneuten Prüfung erfolgen keine weiteren Abrufe mit diesem Zugang.
+  then ist der Status abgelehnt, der Fehler ist als Authentifizierungsfehler ohne die Zugangsdaten sichtbar und es
+  erfolgen keine weiteren Abrufe der Quelle, bis der Zugang ersetzt, erfolgreich geprüft oder, wenn er optional ist,
+  entfernt wurde.
 
 **Out-of-Scope:** Beschaffung von Zugangsdaten, Registrierung beim Anbieter und Benutzerkonten für das System selbst.
 
@@ -503,11 +659,11 @@ der Quelle nicht.
 ### LH-FA-16 — Nachrichtenrecherche
 
 **Beschreibung:** Anwender müssen Nachrichtenmeldungen getrennt von Vorfällen recherchieren können. Filterbar sind
-Freitext über den Titel, Veröffentlichungszeitraum, Quelle und Verknüpfung mit einem Vorfall (verknüpft, nicht
-verknüpft); für Freitextvergleich, Kombination, Datumsgrenzen, Zeitzone und unbekannte Daten gelten die Regeln aus
-LH-FA-06, Gleichstände werden nach Meldungs-ID sortiert. Maßgeblich ist das Veröffentlichungsdatum der Meldung selbst.
-Jede Meldung muss mit Titel, Quelle, Quellenlink, Veröffentlichungsdatum, Abrufzeit, erforderlichen Quellenhinweisen und
-verknüpften Vorfällen in einer Detailansicht anzeigbar sein.
+Freitext über den Titel, Veröffentlichungszeitraum, Quelle, Verknüpfung mit einem Vorfall (verknüpft, nicht verknüpft)
+und Kennzeichnung als zurückgezogen; im Übrigen gelten die Regeln aus LH-FA-06. Maßgeblich ist das
+Veröffentlichungsdatum der Meldung selbst. Jede Meldung muss mit Titel, Quelle, Quellenlink, Veröffentlichungsdatum,
+Abrufzeit, Kennzeichnung, erforderlichen Quellenhinweisen und verknüpften Vorfällen in einer Detailansicht anzeigbar
+sein.
 
 **Akzeptanzkriterien:**
 
@@ -534,7 +690,16 @@ verknüpften Vorfällen in einer Detailansicht anzeigbar sein.
 Beim Start der Weboberfläche gibt das Programm deren lokale Adresse aus und läuft im Vordergrund, bis der Anwender es
 beendet. Danach läuft kein Prozess des Systems weiter. Der einmalige Abruf und die Sicherungsbefehle beenden sich
 selbst. Jeder Befehl meldet Erfolg oder Fehler auch über den Beendigungsstatus. Auf einen Datenbestand greift höchstens
-ein laufendes Programm zu.
+ein laufendes Programm zu. Bei laufender Weboberfläche ist eine Sicherung auf Anforderung über die Oberfläche möglich.
+
+Eine Wiederherstellung ersetzt den vorhandenen Datenbestand erst, wenn die Sicherung vollständig gelesen und geprüft
+ist. Fehlt der Schlüssel für gespeicherte Zugangsdaten, etwa auf einem neuen Rechner, wird der übrige Datenbestand
+wiederhergestellt; die betroffenen Zugänge gelten als nicht hinterlegt, und Quellen mit erforderlichem Zugang werden
+deaktiviert.
+
+Eine neuere Programmversion übernimmt Datenbestände und Sicherungen aller älteren veröffentlichten Versionen. Vor der
+Umstellung eines Datenbestands sichert sie ihn; scheitert die Umstellung, bleibt der alte Stand erhalten. Eine ältere
+Version lehnt Datenbestände und Sicherungen einer neueren, die sie nicht lesen kann, ohne Änderung ab.
 
 **Akzeptanzkriterien:**
 
@@ -546,8 +711,17 @@ ein laufendes Programm zu.
   ein leerer Datenbestand angelegt und das System ist ohne weitere Einrichtung nutzbar.
 - **Boundary:** Given ein laufender Import, when der Anwender das Programm beendet, then endet es innerhalb von zehn
   Sekunden, bereits übernommene gültige Daten bleiben erhalten und kein Prozess des Systems läuft weiter.
+- **Boundary:** Given ein Datenbestand einer älteren Programmversion, when eine neuere darauf gestartet wird, then ist
+  er vorher gesichert und danach mit unveränderten fachlichen Inhalten nutzbar.
+- **Boundary:** Given eine Sicherung und ein Rechner ohne den zugehörigen Schlüssel, when sie wiederhergestellt wird,
+  then sind alle Daten außer den Zugangsdaten vorhanden, die Zugänge gelten als nicht hinterlegt und Quellen mit
+  erforderlichem Zugang sind deaktiviert.
 - **Negative:** Given ein laufendes Programm, when ein zweiter Befehl auf denselben Datenbestand zugreifen soll, then
   wird er mit verständlicher Meldung und Fehlerstatus abgelehnt und der Datenbestand bleibt unverändert.
+- **Negative:** Given eine beschädigte Sicherung oder eine abgebrochene Wiederherstellung, when der Befehl endet, then
+  ist der vorhandene Datenbestand unverändert und nutzbar, und das Programm meldet einen Fehler.
+- **Negative:** Given ein Datenbestand einer neueren, nicht lesbaren Version, when eine ältere Programmversion gestartet
+  wird, then lehnt sie ihn mit verständlicher Meldung ab und verändert ihn nicht.
 - **Negative:** Given ein unbekannter Befehl oder eine ungültige Option, when er ausgeführt wird, then erscheinen eine
   verständliche Meldung und ein Verweis auf die Hilfe, und das Programm endet mit Fehlerstatus.
 
@@ -556,21 +730,22 @@ Kommandozeile.
 
 ---
 
-
 ## 4. Nichtfunktionale Anforderungen und Randbedingungen
 
 **Referenzlast:** 100.000 Vorfälle, 1.000.000 Nachrichtenmeldungen, 500.000 Schwachstellen, 500.000
-Bedrohungsindikatoren, fünf gleichzeitig laufende Suchabfragen. **Referenzsystem:** 4 vCPU, 16 GiB RAM, SSD.
+Bedrohungsindikatoren, fünf gleichzeitig laufende Suchabfragen. **Referenzsystem:** x86-64, 4 vCPU, 16 GiB RAM, SSD.
 
 ### LH-QA-01 — Performance
 
 - **Anforderung:** Die p95-Antwortzeit interaktiver Suchabfragen, vom Auslösen im Browser bis zur sichtbaren
   Ergebnisliste der ersten Seite, beträgt je Abfrageart höchstens zwei Sekunden bei Referenzlast und laufendem Import,
   ohne externe Live-Abfragen. Abfragearten sind Freitext-, Länder-, Zeit-, Status- und kombinierte Filterabfragen über
-  Vorfälle sowie Freitextabfragen über Nachrichtenmeldungen. Fehler zählen als nicht erfüllte Abfragen.
+  Vorfälle, Freitextabfragen über Nachrichtenmeldungen und Schwachstellen sowie Abfragen von Bedrohungsindikatoren nach
+  Wert. Fehler zählen als nicht erfüllte Abfragen.
 - **Messmethode:** Reproduzierbarer browsergestützter Lasttest auf dem Referenzsystem mit mindestens 100 Abfragen je
-  Abfrageart; fünf gleichzeitig laufende Suchabfragen, laufender Import, dokumentierter Testdatenbestand und getrennte
-  p95-Auswertung je Abfrageart.
+  Abfrageart; fünf gleichzeitig laufende Suchabfragen, ein Import von mindestens 10.000 Datensätzen, der während der
+  gesamten Messung läuft und fortlaufend neue oder geänderte Datensätze schreibt, dokumentierter Testdatenbestand und
+  getrennte p95-Auswertung je Abfrageart.
 
 ### LH-QA-02 — Aktualität
 
@@ -578,19 +753,22 @@ Bedrohungsindikatoren, fünf gleichzeitig laufende Suchabfragen. **Referenzsyste
   aktivierte, regelmäßig abgefragte Quelle ist veraltet, wenn die Zeit seit ihrem letzten vollständig durchlaufenen Lauf
   (LH-FA-02) das Doppelte des konfigurierten Intervalls überschreitet, sonst aktuell. Ohne vollständig durchlaufenen
   Lauf ist die Aktualität unbekannt. Für manuelle Quellen gilt die vom Betreiber eingestellte Frist seit dem Datenstand
-  des letzten Imports; ohne Frist ist die Aktualität unbekannt. Das Abrufintervall hält die Nutzungsbedingungen der
-  Quelle ein. Der Abrufstatus bleibt von der Aktualität unabhängig.
+  des letzten Imports. Datenstand ist das in der Datei enthaltene Standdatum; fehlt es, gibt der Betreiber es beim
+  Import an. Ohne Frist oder ohne Datenstand ist die Aktualität unbekannt. Das Abrufintervall hält die
+  Nutzungsbedingungen der Quelle ein. Der Abrufstatus bleibt von der Aktualität unabhängig.
 - **Messmethode:** Zeitgesteuerter Integrationstest mit kontrollierter Quelle, simuliertem Ausfall und einer Quelle mit
-  dauerhaft fehlerhaftem Datensatz.
+  dauerhaft fehlerhaftem Datensatz; Dateiimporte mit enthaltenem, eingegebenem und fehlendem Datenstand.
 
 ### LH-QA-03 — Sicherheit: Zugangsdaten
 
 - **Anforderung:** Zugangsdaten der Quellen erscheinen weder in Versionsverwaltung, Exporten, Logs noch Fehlermeldungen.
   Gespeichert sind sie in Datenbestand und Sicherungen nur verschlüsselt; der Schlüssel liegt nicht in derselben
   Sicherung. Die Oberfläche zeigt gespeicherte Zugangsdaten nicht wieder an, sondern erlaubt nur deren Ersetzung oder
-  Entfernung.
+  Entfernung. Übertragen werden sie nur verschlüsselt und nur an das freigegebene Ziel der jeweiligen Quelle, auch bei
+  Weiterleitungen.
 - **Messmethode:** Secret-Scan des Repositorys; Suche nach bekannten Testgeheimnissen in Exporten, Logs, Datenbestand,
-  Sicherungen und Antworten der Oberfläche.
+  Sicherungen und Antworten der Oberfläche; Abrufe mit Weiterleitung auf eine unverschlüsselte Adresse und auf ein
+  fremdes Ziel.
 
 ### LH-QA-04 — Datenintegrität
 
@@ -600,13 +778,22 @@ Bedrohungsindikatoren, fünf gleichzeitig laufende Suchabfragen. **Referenzsyste
 
 ### LH-QA-05 — Wiederherstellbarkeit
 
-- **Anforderung:** Beim Start der Weboberfläche sichert das Programm den Datenbestand, bevor es Quellen abruft, wenn die
-  letzte abgeschlossene Sicherung älter als 24 Stunden ist. Danach ist, solange das Programm läuft, der Datenstand der
-  letzten abgeschlossenen Sicherung zu keinem Zeitpunkt älter als 24 Stunden, die Dauer der Sicherung eingerechnet.
-  Sicherungen sind zusätzlich jederzeit auf Anforderung möglich. Die Wiederherstellung dauert auf dem Referenzsystem
-  höchstens vier Stunden. Eine fehlgeschlagene Sicherung wird dem Betreiber angezeigt.
+- **Anforderung:** Vor dem ersten Abruf nach dem Start der Weboberfläche und vor jedem einmaligen Abruf sichert das
+  Programm einen nicht leeren Datenbestand, wenn der Datenstand der letzten abgeschlossenen Sicherung sonst älter als 24
+  Stunden würde, bevor die nächste abgeschlossen ist. Danach ist dieser Datenstand bei laufender Weboberfläche zu keinem
+  Zeitpunkt älter als 24 Stunden, die Dauer der Sicherung eingerechnet. Ausgenommen sind Zeiten, in denen der Rechner im
+  Ruhezustand ist, und fehlgeschlagene Sicherungen. Ist die Grenze nach dem Aufwachen überschritten, beginnt sofort eine
+  Sicherung. Eine fehlgeschlagene Sicherung wird dem Betreiber angezeigt und verhindert Abrufe nicht; bei laufender
+  Weboberfläche folgt spätestens nach einer Stunde ein neuer Versuch, bis eine Sicherung gelingt. Sicherungen sind
+  zusätzlich jederzeit auf Anforderung möglich, bei laufender Weboberfläche über diese, sonst über die Kommandozeile.
+  Ablageort und Zahl der aufbewahrten automatischen Sicherungen sind einstellbar; Vorgabe sind sieben. Die jeweils
+  älteste wird erst gelöscht, wenn eine neue abgeschlossen ist. Sicherungen auf Anforderung und vor der Umstellung auf
+  eine neuere Programmversion zählen nicht mit und bleiben, bis der Betreiber sie löscht. Die Wiederherstellung dauert
+  auf dem Referenzsystem höchstens vier Stunden.
 - **Messmethode:** Dokumentierter Backup- und Restore-Test bei Referenzlast; Auswertung von Datenstand und Abschlusszeit
-  aufeinanderfolgender Sicherungen; Start nach mehr als 24 Stunden Stillstand; Test mit fehlgeschlagener Sicherung.
+  aufeinanderfolgender Sicherungen; Start nach mehr als 24 Stunden Stillstand und mit einer knapp 24 Stunden alten
+  Sicherung; einmaliger Abruf; Ruhezustand über die Grenze hinaus; achte automatische Sicherung bei Vorgabe sieben neben
+  Sicherungen auf Anforderung; Test mit fehlgeschlagener Sicherung und erneutem Versuch.
 
 ### LH-QA-06 — Wartbarkeit
 
@@ -619,19 +806,22 @@ Bedrohungsindikatoren, fünf gleichzeitig laufende Suchabfragen. **Referenzsyste
 ### LH-QA-07 — Bedienbarkeit
 
 - **Anforderung:** Alle interaktiven Funktionen nach LH-FA-14 einschließlich Navigation, Status- und Fehlermeldungen
-  sind deutschsprachig bedienbar; fremdsprachige Originaldaten bleiben unverändert nachvollziehbar. Bei einer
-  Ansichtsbreite von 320 bis 1920 CSS-Pixeln bleiben alle Bedienelemente erreichbar; breite Datentabellen dürfen
-  innerhalb ihres Bereichs horizontal scrollbar sein.
-- **Messmethode:** Manueller Abnahmetest aller interaktiven Funktionen bei 320, 768 und 1920
-  CSS-Pixeln; Prüfung auf erreichbare Bedienelemente und darauf, dass jede Fehlermeldung Ursache und mögliche Abhilfe
-  auf Deutsch nennt.
+  sowie Hilfe und Meldungen der Kommandozeile sind deutschsprachig. Jede Fehlermeldung nennt Ursache und mögliche
+  Abhilfe; fremdsprachige Originaldaten bleiben unverändert nachvollziehbar. Bei einer Ansichtsbreite von 320 bis 1920
+  CSS-Pixeln bleiben alle Bedienelemente erreichbar; breite Datentabellen dürfen innerhalb ihres Bereichs horizontal
+  scrollbar sein.
+- **Messmethode:** Manueller Abnahmetest aller interaktiven Funktionen bei 320, 768 und 1920 CSS-Pixeln mit Prüfung auf
+  erreichbare Bedienelemente; Prüfung der Fehlermeldungen von Oberfläche und Kommandozeile auf Sprache, Ursache und
+  Abhilfe.
 
 ### LH-QA-08 — Betriebskosten
 
-- **Anforderung:** Keine kostenpflichtigen externen Abrufe ohne ausdrückliche Freigabe des Betreibers. Bei unbekanntem
-  Tarif bleibt der Abruf bis zur ausdrücklichen Betreiberfreigabe gesperrt; bekannte nicht freigegebene Mehrkosten
-  sperren den Abruf. Eine automatische Ermittlung von Anbietertarifen ist nicht gefordert.
-- **Messmethode:** Tests mit fehlender und vorhandener Betreiberfreigabe sowie bekannten nicht freigegebenen Mehrkosten.
+- **Anforderung:** Keine kostenpflichtigen externen Abrufe ohne ausdrückliche Freigabe des Betreibers. Der Betreiber
+  gibt je Quelle an, ob ihr Abruf für ihn kostenfrei, kostenpflichtig oder in den Kosten unbekannt ist; Vorgabe ist
+  unbekannt. Abgerufen wird nur eine als kostenfrei angegebene oder ausdrücklich freigegebene Quelle. Ändert der
+  Betreiber die Angabe auf kostenpflichtig oder unbekannt, ist eine neue Freigabe nötig. Eine automatische Ermittlung
+  von Anbietertarifen ist nicht gefordert.
+- **Messmethode:** Tests aller drei Kostenangaben mit und ohne Freigabe sowie einer nachträglichen Änderung der Angabe.
 
 ### LH-QA-09 — Browserkompatibilität
 
@@ -666,19 +856,21 @@ Bedrohungsindikatoren, fünf gleichzeitig laufende Suchabfragen. **Referenzsyste
 
 - **Anforderung:** Build und Prüfungen laufen nur in einer Umgebung, deren Werkzeuge festgelegt sind. Fehlt ein
   gefordertes Werkzeug oder weicht seine Version ab, bricht der Prüflauf vor allen anderen Prüfungen ab und nennt
-  Werkzeug, Soll und Ist.
-- **Messmethode:** Prüflauf in unveränderter Umgebung sowie mit entferntem Werkzeug und mit abweichender Go-Version.
+  Werkzeug, Soll und Ist. Auch ein erfolgreicher Prüflauf gibt je Werkzeug Soll und Ist aus, damit belegt ist, in
+  welcher Umgebung er stattfand.
+- **Messmethode:** `make environment-check` und `make pin-check`, jeweils in unveränderter Umgebung, mit entferntem
+  Werkzeug und mit abweichender Version jedes fest vorgegebenen Werkzeugs.
 
 ### LH-RB-01 — Betriebsumgebung
 
 - **Art:** technisch
-- **Vorgabe:** Das System ist ein in Go geschriebenes Kommandozeilenprogramm für Linux, das auf dem Rechner des
-  Anwenders läuft. Es wird als eine ausführbare Datei ausgeliefert, die die Weboberfläche enthält, und benötigt zur
-  Laufzeit weder Container noch weitere Dienste wie einen Datenbankserver. Der Build ist reproduzierbar. Daten
-  überstehen das Beenden und Neustarten des Programms.
-- **Nachweis:** Start der ausführbaren Datei auf einem sauberen Linux-System ohne Docker und Datenbankserver; Neustart
-  und Datenvergleich; Prüfung, dass nach dem Beenden kein Prozess weiterläuft; zwei Builds desselben Stands mit
-  identischem Ergebnis.
+- **Vorgabe:** Das System ist ein in Go geschriebenes Kommandozeilenprogramm für Linux auf x86-64 und ARM64, das auf dem
+  Rechner des Anwenders läuft. Es wird je Architektur als eine ausführbare Datei ausgeliefert, die die Weboberfläche
+  enthält, und benötigt zur Laufzeit weder Container noch weitere Dienste wie einen Datenbankserver. Der Build ist
+  reproduzierbar. Daten überstehen das Beenden und Neustarten des Programms.
+- **Nachweis:** Auf x86-64 und auf ARM64 je: Start der ausführbaren Datei auf einer frischen Installation der zum
+  Abnahmezeitpunkt aktuellen Ubuntu-LTS-Version ohne Docker und Datenbankserver; Neustart und Datenvergleich; Prüfung,
+  dass nach dem Beenden kein Prozess weiterläuft; zwei Builds desselben Stands mit identischem Ergebnis.
 
 ### LH-RB-02 — Externe Datenquellen
 
@@ -686,14 +878,27 @@ Bedrohungsindikatoren, fünf gleichzeitig laufende Suchabfragen. **Referenzsyste
 - **Vorgabe:** Die initiale Version muss Integrationen für alle sieben Quellen Ransomware.live, EuRepoC, GDELT, CISA
   KEV, NVD, OSV und ThreatFox enthalten. Jede Quelle ist unabhängig auswählbar; keine Quelle und kein Anbieter-Vertrag
   ist für den Grundbetrieb erforderlich. Die Anbindung erfolgt über zulässige maschinenlesbare Schnittstellen oder
-  Datenexporte. EuRepoC darf per Dateiimport angebunden werden. Der Betreiber stellt erforderliche Zugangsdaten und
+  Datenexporte.
+
+  | Quelle | Datenklasse | Abrufart | Anfangsstatus |
+  |---|---|---|---|
+  | Ransomware.live | Vorfall | API oder automatisierter Export | behauptet |
+  | EuRepoC | Vorfall | manueller Dateiimport; zusätzlich automatisierter Export zulässig | berichtet |
+  | GDELT | Nachrichtenmeldung | API oder automatisierter Export | entfällt |
+  | CISA KEV | Schwachstelle mit Ausnutzungsnachweis | API oder automatisierter Export | entfällt |
+  | NVD | Schwachstelle | API oder automatisierter Export | entfällt |
+  | OSV | Schwachstelle | API oder automatisierter Export | entfällt |
+  | ThreatFox | Bedrohungsindikator | API oder automatisierter Export | entfällt |
+
+  Aus GDELT werden nur Meldungen übernommen, die einer vom Betreiber einstellbaren Themenauswahl entsprechen; Vorgabe
+  sind Cyberangriffe. Den zeitlichen Ausschnitt regelt LH-FA-02. Der Betreiber stellt erforderliche Zugangsdaten und
   Nutzungsfreigaben bereit. Fehlende Freigaben oder Zugangsdaten betreffen ausschließlich die Inbetriebnahme der
   jeweiligen Quelle und blockieren weder Lastenheftfreigabe noch Softwareabnahme, sofern die vereinbarten Funktionen mit
   repräsentativen Testdaten und dokumentierten Schnittstellenverträgen nachgewiesen werden. Ein solcher Nachweis ersetzt
   keinen Live-Integrationstest; dessen Status bleibt sichtbar.
-- **Nachweis:** Quellenmatrix mit Datenklasse, Abrufart und Anfangsstatusregel je Quelle, unabhängige Aktivierungs- und
-  Deaktivierungstests, Vertragstests mit repräsentativen Testdaten für alle sieben Quellen; Live-Test je tatsächlich in
-  Betrieb genommener Quelle.
+- **Nachweis:** Abgleich der Integrationen mit der Tabelle; Import einer passenden und einer nicht passenden
+  GDELT-Meldung; unabhängige Aktivierungs- und Deaktivierungstests, Vertragstests mit repräsentativen Testdaten für alle
+  sieben Quellen; Live-Test je tatsächlich in Betrieb genommener Quelle.
 
 ### LH-RB-03 — Nutzungsrechte und Datenschutz
 
@@ -702,14 +907,18 @@ Bedrohungsindikatoren, fünf gleichzeitig laufende Suchabfragen. **Referenzsyste
   Anbieter-Verträge und Datenschutzpflichten seines Betriebs. Das System erhält die ursprüngliche Datenherkunft auch bei
   Zusammenführung und unterstützt erforderliche Quellen- und Anbieterhinweise. Je Quelle gibt der Betreiber folgende
   Nutzungsarten einzeln frei: Speicherung, Anzeige, Auswertung in Statistiken und Export einschließlich lesender
-  Schnittstelle. Nicht freigegebene Nutzungsarten werden verhindert; ohne Freigabe der Speicherung ist die Quelle nicht
-  aktivierbar. Es werden keine personenbezogenen Leak-Inhalte und keine geleakten Zugangsdaten gezielt gesammelt; Felder
-  einer Quelle, die dafür vorgesehen sind, werden nicht importiert. Die eigenen rechtlichen Pflichten des
-  Softwareanbieters, insbesondere bei mitgelieferten Daten oder eigener Weitergabe, bleiben unberührt. Keine pauschale
-  Beschränkung auf nichtkommerzielle Nutzung.
+  Schnittstelle. Nicht freigegebene Nutzungsarten werden verhindert. Jede wirkt unabhängig von den anderen und je
+  Quelle: In der gesperrten Ausgabe fehlen Werte und Belege dieser Quelle. Ein Eintrag mit Belegen weiterer Quellen
+  erscheint dort nur mit deren Werten, auch beim Veröffentlichungsdatum; sein Verifizierungsstatus bleibt. Ohne weitere
+  Belege erscheint er dort nicht. Die Einschränkung wird angezeigt. Eine gesperrte Anzeige betrifft Recherche und
+  Detailansicht. Für Angaben und Belege, die der Betreiber selbst erfasst, gelten alle Nutzungsarten als freigegeben.
+  Ohne Freigabe der Speicherung ist die Quelle nicht aktivierbar. Es werden keine personenbezogenen Leak-Inhalte und
+  keine geleakten Zugangsdaten gezielt gesammelt; Felder einer Quelle, die dafür vorgesehen sind, werden nicht
+  importiert. Das System sperrt keine Funktion allein wegen eines kommerziellen Zwecks und fragt diesen nicht ab.
 - **Nachweis:** Dokumentierte Betreiberkonfiguration, Herkunftsnachweis und Tests erlaubter und gesperrter Fälle je
-  Nutzungsart einschließlich Quellenhinweisen; Liste der importierten Felder je Quelle und Import präparierter Testdaten
-  mit Leak-Feldern, die danach nicht gespeichert sind.
+  Nutzungsart einschließlich Quellenhinweisen und eines Vorfalls mit Belegen aus einer freigegebenen und einer
+  gesperrten Quelle; Liste der importierten Felder je Quelle und Import präparierter Testdaten mit Leak-Feldern, die
+  danach nicht gespeichert sind.
 
 ### LH-RB-04 — Zeitbezug
 
@@ -728,8 +937,7 @@ Bedrohungsindikatoren, fünf gleichzeitig laufende Suchabfragen. **Referenzsyste
 - KI-basierte Vorhersagen, automatische Übersetzung und automatische Handlungsempfehlungen.
 - Betrieb als Dienst oder Server, Anmeldung, Benutzerkonten, Rollen und Zugriff über das Netzwerk.
 - Mandantenfähigkeit, Bereitstellung eines gehosteten SaaS-Dienstes und Hochverfügbarkeitscluster.
-- Zugesicherte Verfügbarkeitsquote; für Ausfälle gelten die Wiederherstellungsziele aus
-  LH-QA-05.
+- Zugesicherte Verfügbarkeitsquote; für Ausfälle gelten die Wiederherstellungsziele aus LH-QA-05.
 - Juristische Auslegung fremder Lizenzbedingungen, Beschaffung von Zugangsdaten und Abschluss von Anbieter-Verträgen
   durch die Software.
 - Native Desktop- und Mobilanwendungen.
@@ -741,7 +949,7 @@ Bedrohungsindikatoren, fünf gleichzeitig laufende Suchabfragen. **Referenzsyste
 |---|---|
 | Vorfall | Gemeldetes Ereignis mit Bezug zu einem möglichen oder tatsächlichen Cyberangriff |
 | Nachrichtenmeldung | Bericht einer Nachrichtenquelle, der nicht zwingend einen konkreten Vorfall belegt |
-| Quellenmeldung | Einzelner Datensatz einer Quelle zu einem Vorfall |
+| Quellenmeldung | Einzelner Datensatz einer Vorfallquelle zu einem Vorfall |
 | Datenklasse | Vorfall, Nachrichtenmeldung, Schwachstelle oder Bedrohungsindikator |
 | Bedrohungsindikator | Technischer Hinweis auf eine mögliche Kompromittierung, kein alleiniger Beweis; kurz Indikator, englisch Indicator of Compromise (IOC) |
 | Ransomware | Schadsoftware bzw. Erpressungskampagne mit Bezug zur Verschlüsselung oder zum Datendiebstahl |
@@ -758,17 +966,39 @@ Bedrohungsindikatoren, fünf gleichzeitig laufende Suchabfragen. **Referenzsyste
 | Berichtet | Verifizierungsstatus: Es liegt unabhängige Berichterstattung vor, aber keine Bestätigung (LH-FA-05) |
 | Bestätigt | Verifizierungsstatus: Die betroffene Organisation oder zuständige Behörde bestätigt den Vorfall ausdrücklich (LH-FA-05) |
 | Unbekannt | Als Verifizierungsstatus: keine klassifizierbare Evidenz vorhanden (LH-FA-05); bei anderen Angaben: Wert liegt nicht vor |
-| Zurückgezogen | Kennzeichnung: Die Quelle hat ihre Meldung zurückgenommen; bei Vorfällen verbleibt kein Quellenbeleg (LH-FA-05) |
-| Quellenbeleg | Referenz auf Herkunft und gegebenenfalls Beleg einer konkreten Aussage |
+| Zurückgezogen | Kennzeichnung: Die Quelle hat ihre Meldung zurückgenommen; bei Vorfällen sind alle verbliebenen Quellenbelege zurückgenommen (LH-FA-05) |
+| Quellenbeleg | Nachweis der Herkunft eines Eintrags; bei Vorfällen eine Quellenmeldung, eine verknüpfte Nachrichtenmeldung oder ein von Hand erfasster Beleg (LH-FA-05) |
 | Ereignisdatum | Zeitpunkt oder Datum des tatsächlichen Ereignisses, soweit bekannt |
 | Veröffentlichungsdatum | Zeitpunkt oder Datum der Veröffentlichung einer Meldung; für Vorfälle gilt die Regel aus LH-FA-06 |
 | Abrufzeit | Zeitpunkt der Übernahme aus einer Quelle |
-| Vollständig durchlaufen | Lauf, der alle gelieferten Datensätze verarbeitet hat (LH-FA-02) |
+| Vollständig durchlaufen | Lauf, dessen Antwort lesbar war und der alle gelieferten Datensätze verarbeitet hat, auch fehlerhafte (LH-FA-02) |
+| Fällig | Das Abrufintervall seit Beginn des letzten Versuchs ist abgelaufen, oder es gab noch keinen Versuch; Einzelheiten in LH-FA-02 |
+| Löschvermerk | Eintrag ohne gelöschte Inhalte, der die erneute Aufnahme eines gelöschten oder abgelaufenen Datensatzes nach den Regeln aus LH-FA-13 verhindert |
 | Dublette | Mehrfach erfasste Meldung desselben Sachverhalts |
 | p95 | Wert, den 95 Prozent der Messungen nicht überschreiten |
 | Referenzlast | Vereinbarte Datenmenge und Parallelität zur Prüfung der Qualitätsziele |
 
 ## 7. Historie
+
+Regeln dieser Sektion: Ab Status `Accepted` ist **jede** Änderung an diesem Dokument eine Vertragsänderung — auch das
+**Hinzufügen** einer neuen Anforderung. Sie entsteht **nur** aus einem Change Request, nie aus einem ADR oder Slice.
+Fußabdruck pro angenommenem CR: Version-Bump oben plus eine Zeile hier, mit dem CR unter „Verweis" (Baseline-Regelwerk
+`grundlagen-source-precedence.md` §Spec-Stratifizierung).
+
+**Einzige Ausnahme: die Tatsachenberichtigung** — eine Stelle, die etwas anderes behauptete, als vereinbart war. Sie
+braucht keinen Change Request, wenn sie hier **als solche ausgewiesen** ist und keine Aussage einer Anforderung berührt;
+„Verweis" trägt dann `—`. Wer eine Sinn-Änderung so etikettiert, hat die Trennung von Entscheidung und Umsetzung
+verloren.
+
+Sind Auftraggeber und Entwickler **dieselbe Person**, fehlt nur die Ticket-Form, nicht der Vorgang. Dann trägt der
+**Commit** die Trennung: Die Änderung an dieser Datei liegt in einem eigenen Commit, **vor** dem Slice, der sie umsetzt
+— und „Verweis" nennt diesen Vorgang statt eines Tickets.
+
+**Auch hier gilt die Decken-Regel:** keine ADR, kein Slice, kein Carveout, keine Welle, kein Verweis auf
+`specification.md` oder `architecture.md` — in keiner Spalte. Kein Spec-Stratum nimmt seine Historie davon aus. Die
+Spalte „Verweis" trägt den **externen** CR; der steht außerhalb des Repos und damit außerhalb der Referenz-Richtung. Wer
+im Repo bemerkt hat, dass eine Änderung nötig wird, hält das auf seiner Seite fest — etwa in der Closure-Notiz des Slice
+(Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Akzeptanzkriterium).
 
 | Version | Datum | Änderung | Verweis |
 |---|---|---|---|
