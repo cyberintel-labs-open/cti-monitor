@@ -61,6 +61,7 @@ Diese Datei dupliziert sie nicht.
 | Target | Vertrag | Bindung |
 |---|---|---|
 | `make docs-check` | Doku-Referenzen (d-check); das Gate, das die Vorlage mitbringt | — |
+| `make pin-check` | Sollwerte der Umgebung stimmen mit Pin-Stellen und installierten Versionen überein; Grenze in [`sensors/pin-check.md`](sensors/pin-check.md) | [MR-001](conventions.md#mr-001) |
 | `<make-target>` | <was prüft es> | — |
 | `<make-target>` | <…> | — |
 | `<make-target>` | <…> | ADR-<NNNN> |
@@ -79,18 +80,24 @@ Diese Datei dupliziert sie nicht.
 | `make <messung>` | misst <…> gegen <Schwelle> | kein Gate, ADR-<NNNN> |
 | `make <vorschau>` | sagt, was <schreibender Lauf> täte; Ausgänge und Sperren in der verlinkten Datei | kein Gate |
 
+**Umgebung:** Was `environment-check` zusagt und wo seine Grenze liegt, steht in
+[`sensors/environment-check.md`](sensors/environment-check.md).
+
 **Aktueller Lauf-Status:** CI-Badge bzw. lokal `make help` / `make gates`.
 **Rote Gates:** Begründung im verlinkten `CO-<NNN>` (siehe Bindung-Spalte), Modul 7.
 **Nicht behauptet** (geplant): `<make-target-1>`, `<make-target-2>` (Welle <n>).
 
-**Targets der Werkzeug-Fragmente:** [`mk/ai-harness-init.md`](mk/ai-harness-init.md) — der Teil dieses Index, den `ai-harness-init` bei jedem Lauf neu schreibt; was das Repo über eines dieser Targets entscheidet, steht in dieser Zeile.
+**Targets der Werkzeug-Fragmente:** [`mk/ai-harness-init.md`](mk/ai-harness-init.md) — der Teil dieses Index, den
+`ai-harness-init` bei jedem Lauf neu schreibt; was das Repo über eines dieser Targets entscheidet, steht in dieser
+Zeile.
 
 ## Traceability rules
 
 - PRs/Commits **müssen** mindestens eine `<LH-*>` oder `ADR-*`-ID nennen.
 - Neue oder geänderte Anforderungen brauchen einen Beleg: Test, Gate, Demo oder ADR.
 - Neue ADRs müssen im ADR-Index ergänzt werden.
-- Änderungen an Planning-Dokumenten müssen die Lifecycle-Regeln beachten (open → next → in-progress → done; reine `git mv`-Commits siehe AGENTS.md §3.3).
+- Änderungen an Planning-Dokumenten müssen die Lifecycle-Regeln beachten (open → next → in-progress → done; reine
+  `git mv`-Commits siehe AGENTS.md §3.3).
 
 ## Safety and scope boundaries
 

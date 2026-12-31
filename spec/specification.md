@@ -63,6 +63,7 @@ Sensor bemerkt, wenn eine umbenannt wird.
 | ID | Name | Wert | Begründung |
 |---|---|---|---|
 | `SPEC-002` | `MAX_BATCH_SIZE` | 100 | <…> |
+| `SPEC-007` | Standardabrufintervall | 60 Minuten | Vorbelegung für regelmäßig abgefragte Quellen, je Quelle änderbar; präzisiert [LH-FA-01](lastenheft.md#lh-fa-01--quellenverwaltung) und [LH-QA-02](lastenheft.md#lh-qa-02--aktualität) |
 
 ## 4. Fehler-Codes und Logging-Felder
 
@@ -106,6 +107,8 @@ steht nicht hier, sondern bei ihm (Baseline-Regelwerk
 | ID | Werkzeug | Festlegung |
 |---|---|---|
 | `SPEC-006` | `make <target>` | <was als Treffer gilt / wie eine Randform entschieden ist> |
+| `SPEC-008` | `make environment-check` | Setzt [LH-QA-13](lastenheft.md#lh-qa-13--entwicklungsumgebung) durch. Vier Prüfformen je Werkzeug: *exakt* (ganze Versionsnummer gleich), *Mindestversion* (segmentweise numerisch verglichen), *Fähigkeit* (Probe des Skripts), *Anwesenheit*. Fehlt ein Pflicht-Werkzeug oder weicht es ab, ist der Lauf rot; bei einem optionalen ist es eine Warnung. Ein unlesbares oder falsch geformtes Inventar ist rot. |
+| `SPEC-009` | `make pin-check` | Setzt [LH-QA-13](lastenheft.md#lh-qa-13--entwicklungsumgebung) durch. Je Werkzeug mit Pin-Stelle müssen Pin, Soll im Inventar und installierte Version genau übereinstimmen. Rot ist auch: Pin-Stelle fehlt oder trifft nicht genau einmal, Werkzeug mit Pin-Stelle steht nicht im Inventar, abgeleitetes Soll ohne Pin-Stelle. Der Lauf gibt je Werkzeug Soll und Ist aus. |
 
 ## 8. Historie
 

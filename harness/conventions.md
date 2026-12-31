@@ -91,7 +91,8 @@ Wie viele Regelblöcke der Baum führt, sagt `ls .harness/baseline/*/regelwerk/*
 **Gesagt ist, was ein frisches Repo bekommt.** Ein Teil dieser Adressen gehört dem
 Adopter: dort legt der Bootstrap nur ab, wo nichts liegt, und eine vorhandene
 Fassung überlebt jeden weiteren Lauf unberührt. **Diese Pfade nennt der Lauf:**
-`.githooks/commit-msg`, `harness/sensors/.gitkeep`, `repo.mk`, `harness/mk/.gitattributes`, `.claude/hooks/.gitattributes` und `.githooks/.gitattributes`, sobald dort eine Datei liegt;
+`.githooks/commit-msg`, `harness/sensors/.gitkeep`, `repo.mk`, `harness/mk/.gitattributes`,
+`.claude/hooks/.gitattributes` und `.githooks/.gitattributes`, sobald dort eine Datei liegt;
 und die Skills `.harness/skills/reviewer.md`
 und `.harness/skills/closure-note-reviewer.md`, sobald die liegende Fassung von der
 mitgelieferten abweicht — samt der Vorlage im vendored Baum zum Abgleich. Für jeden
@@ -172,6 +173,9 @@ sie gilt für jeden Lauf.
   Bereichssegment und damit den Zählraum je Sub-Area festlegen —
   `SPEC-*`/`ARC-*` bleiben davon ausgenommen und zählen fortlaufend je
   Datei, siehe Baseline-Regelwerk `grundlagen-source-precedence.md` §Vergabe).*
+- **Vertrags-Präfix:** `LH` — repo-weit für Anforderungs-IDs (FA, QA, RB), ohne Bereichssegment.
+- **Versions-Bump des Lastenhefts ab `Accepted`:** Major bei geänderter oder zurückgezogener Anforderung, Minor bei
+  neuer Anforderung, Patch bei Tatsachenberichtigung.
 - **Begründung:** Initial-Setzung. Spätere Adaptionen werden als
   `MR-<NNN>` nachgetragen.
 - **Auflösungs-Trigger:** permanent.
@@ -182,7 +186,8 @@ sie gilt für jeden Lauf.
 
 | MR | Titel | Geltungsbereich | Ersetzt-Baseline-Regel |
 |---|---|---|---|
-| \<NNN\> <a id="mr-<NNN>"></a> | <Titel> | <Dateien / Sub-Areas> | <§Abschnitt der Baseline> |
+| [MR-001](conventions/MR-001-umgebung-pruef-weg.md) <a id="mr-001"></a> | Umgebungs-Zusage über Tool-Pin und Check, Soll als Mischform | `AGENTS.md` §3.1, `make environment-check`, `make pin-check` | `modul-14-docker-harness.md` §Woher das Soll kommt |
+| [MR-002](conventions/MR-002-soll-als-abschrift.md) <a id="mr-002"></a> | Abgeleitetes Soll steht als Wert im Inventar | `tools/harness/environment-inventory.txt` | `modul-14-docker-harness.md` §Inventar, Stufen, Kontext |
 
 ### Aufgelöste Adaptionen
 
@@ -198,9 +203,17 @@ sie gilt für jeden Lauf.
 
 | Klasse | Form | Bedeutung | Beispiel |
 |---|---|---|---|
-| <z. B. LH-Bindung> | `LH-<...>` | <z. B. Gate prüft eine bestimmte LH-Anforderung> | <z. B. `LH-QA-01` für Determinismus-Gate> |
+| <z. B. LH-Bindung> | `LH-<...>` | <z. B. Gate prüft eine bestimmte LH-Anforderung> | <z. B. `LH-QA-<NN>` für Determinismus-Gate> |
 
 
+
+## Spec als Zielbild, Prototypen
+
+Die Dokumente unter `spec/` beschreiben das Zielbild, nicht den Ist-Stand. Eine Abweichung zwischen Spec und Umsetzung
+ist offene Arbeit an der Umsetzung, kein Anlass, die Spec anzugleichen.
+
+`docs/ui/` enthält unverbindliche UI-Prototypen. Sie veranschaulichen eine mögliche Oberfläche, tragen keine
+Anforderungen und gehören nicht zum Produktcode. Bei Widerspruch gilt die Spec.
 
 ## Modus-Deklaration pro Sub-Area
 

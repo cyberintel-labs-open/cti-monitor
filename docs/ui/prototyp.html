@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="de">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CTI · UI-Prototyp</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font: 15px system-ui;
+            color: #17283c;
+            background: #f3f6fa;
+        }
+
+        header {
+            background: #14263c;
+            color: white;
+            padding: 18px 26px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header b {
+            font-size: 20px;
+        }
+
+        small {
+            color: #64748b;
+        }
+
+        header small {
+            color: #b9c9db;
+        }
+
+        nav {
+            background: #fff;
+            border-bottom: 1px solid #dbe3ec;
+            display: flex;
+            flex-wrap: wrap;
+            padding: 8px 20px;
+            gap: 4px;
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            padding: 9px 12px;
+            background: white;
+            color: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #e8eff8;
+        }
+
+        button.active,
+        .primary {
+            background: #225da8;
+            color: white;
+            border-color: #225da8;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        main {
+            max-width: 1450px;
+            margin: auto;
+            padding: 25px;
+        }
+
+        h1 {
+            font-size: 27px;
+            margin: 0 0 8px;
+        }
+
+        h2 {
+            font-size: 18px;
+        }
+
+        p {
+            line-height: 1.5;
+        }
+
+        .panel,
+        .metric {
+            background: white;
+            border: 1px solid #dce4ee;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 16px 0;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .metric {
+            margin: 0;
+        }
+
+        .metric strong {
+            display: block;
+            font-size: 32px;
+            margin-top: 8px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+
+        .scroll {
+            overflow: auto;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            text-align: left;
+        }
+
+        th,
+        td {
+            padding: 13px 10px;
+            border-bottom: 1px solid #e5eaf0;
+            white-space: nowrap;
+        }
+
+        th {
+            font-size: 12px;
+            color: #52647a;
+            text-transform: uppercase;
+        }
+
+        td button {
+            padding: 5px 9px;
+        }
+
+        .tag {
+            display: inline-block;
+            background: #e8edf5;
+            padding: 4px 8px;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        .ok {
+            background: #dcf4e8;
+            color: #146342;
+        }
+
+        .warn {
+            background: #fff1d5;
+            color: #875700;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .bar {
+            height: 13px;
+            background: #3575bb;
+            border-radius: 3px;
+        }
+
+        .barrow {
+            display: grid;
+            grid-template-columns: 110px 1fr 35px;
+            align-items: center;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .notice {
+            background: #eaf2ff;
+            padding: 12px;
+            border-radius: 8px;
+            color: #234c80;
+        }
+
+        dialog {
+            border: 1px solid #ccd7e5;
+            border-radius: 12px;
+            width: min(650px, 94vw);
+            padding: 24px;
+        }
+
+        dialog::backdrop {
+            background: #14263c88;
+        }
+
+        label {
+            display: block;
+            margin: 10px 0;
+        }
+
+        label input:not([type='checkbox']),
+        label select {
+            display: block;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        a {
+            color: #225da8;
+        }
+
+        footer {
+            padding: 20px;
+            color: #64748b;
+            text-align: center;
+        }
+
+        :focus-visible {
+            outline: 3px solid #f59e0b;
+            outline-offset: 2px;
+        }
+
+        @media (max-width: 600px) {
+            main {
+                padding: 12px;
+            }
+
+            header {
+                padding: 12px;
+                flex-wrap: wrap;
+            }
+
+            th,
+            td {
+                padding: 9px;
+            }
+
+            .toolbar > * {
+                max-width: 100%;
+            }
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .grid {
+            grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+        }
+
+        dialog {
+            max-height: 90vh;
+            overflow: auto;
+        }
+
+        .barrow {
+            grid-template-columns: minmax(90px, 130px) 1fr 35px;
+        }
+
+        .scroll:focus-visible {
+            outline: 2px solid #225da8;
+        }
+    </style>
+    <header>
+        <div><b>◈ CTI Monitor</b><br /><small>Cyber Threat Intelligence</small></div>
+        <div>
+            <small>PROTOTYP · FIKTIVE DATEN</small>
+            <select id="role" aria-label="Rolle">
+                <option>Betreiber</option>
+                <option>Leser</option>
+            </select>
+        </div>
+    </header>
+    <nav id="nav"></nav>
+    <main id="main" tabindex="-1"></main>
+    <dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+    <footer>UI-Prototyp · unverbindlich, Zielbild ist das Lastenheft · Keine externen Abrufe</footer>
+    <script>
+        const $ = (id) => document.getElementById(id),
+            esc = (s) =>
+                String(s ?? '').replace(
+                    /[&<>"']/g,
+                    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+                );
+        const modal = $('modal');
+        const names = ['Ransomware.live', 'EuRepoC', 'GDELT', 'CISA KEV', 'NIST NVD', 'OSV', 'ThreatFox'];
+        const urls = [
+            'https://www.ransomware.live/',
+            'https://eurepoc.eu/database/',
+            'https://www.gdeltproject.org/',
+            'https://www.cisa.gov/known-exploited-vulnerabilities-catalog',
+            'https://nvd.nist.gov/',
+            'https://osv.dev/',
+            'https://threatfox.abuse.ch/',
+        ];
+        let sources = names.map((name, i) => ({
+            name,
+            i,
+            active: false,
+            interval: 60,
+            method: i === 1 ? 'Dateiimport' : 'API',
+            approved: false,
+            export: false,
+            last: '—',
+        }));
+        let incidents = [
+            [
+                'I-001',
+                'Beispielwerk Nord',
+                'DE',
+                'Industrie',
+                'Ransomware',
+                'Gruppe A',
+                '2026-12-29',
+                '2026-12-30',
+                'Behauptet',
+                0,
+            ],
+            [
+                'I-002',
+                'Musterstadt Verwaltung',
+                'DE',
+                'Verwaltung',
+                'DDoS',
+                'Unbekannt',
+                '2026-12-28',
+                '2026-12-29',
+                'Bestätigt',
+                1,
+            ],
+            [
+                'I-003',
+                'Demo Logistik',
+                'AT',
+                'Logistik',
+                'Datenleck',
+                'Unbekannt',
+                '2026-12-26',
+                '2026-12-30',
+                'Berichtet',
+                2,
+            ],
+            [
+                'I-004',
+                'Testklinik West',
+                'DE',
+                'Gesundheit',
+                'Ransomware',
+                'Gruppe B',
+                '2026-12-24',
+                '2026-12-27',
+                'Behauptet',
+                0,
+            ],
+            [
+                'I-005',
+                'Fiktiv Energie',
+                'FR',
+                'Energie',
+                'DDoS',
+                'Unbekannt',
+                '2026-12-22',
+                '2026-12-23',
+                'Berichtet',
+                1,
+            ],
+        ];
+        const meta = {},
+            methods = (i) => (i === 1 ? ['Dateiimport'] : ['API']);
+        const audit = [];
+        let logs = [],
+            page = 'Lagebild',
+            filtered = incidents,
+            tab = [
+                'Lagebild',
+                'Vorfälle',
+                'Nachrichten',
+                'Schwachstellen',
+                'Indikatoren',
+                'Quellen',
+                'Importe',
+                'Datenpflege',
+            ];
+        const admin = () => $('role').value === 'Betreiber';
+        const tag = (s) =>
+            `<span class="tag ${s === 'Bestätigt' || s === 'Aktiv' ? 'ok' : s === 'Behauptet' ? 'warn' : ''}">${esc(s)}</span>`;
+        const table = (heads, rows) =>
+            `<div class="scroll" tabindex="0" role="region" aria-label="Datentabelle">
+                <table><thead><tr>${heads.map((x) => `<th scope="col">${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.join('') || '<tr><td colspan="${heads.length}">Keine Ergebnisse vorhanden.</td></tr>'}</tbody></table></div>`;
+        const row = (a) => '<tr>' + a.map((x) => `<td>${x}</td>`).join('') + '</tr>';
+        let savedFilters = {};
+        function show(p) {
+            if (page === 'Vorfälle' && $('q'))
+                for (const e of document.querySelectorAll('.toolbar input,.toolbar select'))
+                    savedFilters[e.id] = e.multiple ? [...e.selectedOptions].map((o) => o.value) : e.value;
+            page = p;
+            if (!admin() && ['Quellen', 'Importe', 'Datenpflege'].includes(p)) page = 'Lagebild';
+            $('nav').innerHTML = tab
+                .filter((x) => admin() || !['Quellen', 'Importe', 'Datenpflege'].includes(x))
+                .map(
+                    (x) =>
+                        `<button aria-current="${x === page ? 'page' : 'false'}" class="${x === page ? 'active' : ''}" onclick="show('${x}')">${x}</button>`,
+                )
+                .join('');
+            let h = `<h1>${page}</h1><small>Demonstrationsbestand · Stand 31.12.2026 · Europe/Berlin</small>`;
+            if (page === 'Lagebild') {
+                h += `<section class="panel">
+                    <h2>Zeitreihe nach Veröffentlichung</h2>
+                    <label>Zeitraum
+                    <select id="period" onchange="trend()">
+                    <option value="7">7 Tage</option>
+                    <option value="30">30 Tage</option>
+                    </select></label>
+                    <div id="trend"></div>
+                    </section>`;
+                h += `<p class="notice">Beispieldaten sind unabhängig von der Quellenaktivierung sichtbar. Es werden keine echten Cyberangriffe dargestellt.</p>
+                    <div class="metrics">${[
+                    ['Vorfälle', incidents.filter((x) => x[8] !== 'Zurückgezogen').length],
+                    ['Bestätigt', incidents.filter((x) => x[8] === 'Bestätigt').length],
+                    ['Nachrichten', 2],
+                    ['Schwachstellen', 3],
+                    ['Indikatoren', 3],
+                    ['Aktive Quellen', sources.filter((x) => x.active).length],
+                ]
+                    .map((x) => `<div class="metric"><small>${x[0]}</small><strong>${x[1]}</strong></div>`)
+                    .join('')}</div><div class="grid">${[
+                    [4, 'Angriffstyp'],
+                    [2, 'Land'],
+                    [3, 'Branche'],
+                    [5, 'Akteur'],
+                ]
+                    .map(
+                        ([i, t]) =>
+                            `<section class="panel">
+                                    <h2>${t}</h2>
+                                    <small>Eindeutige Vorfall-IDs · alle Status · Veröffentlichungen 22.–31.12.2026</small>${[
+                                ...new Set(incidents.filter((x) => x[8] !== 'Zurückgezogen').map((x) => x[i])),
+                            ]
+                                .map((v) => {
+                                    let n = incidents.filter((x) => x[i] === v && x[8] !== 'Zurückgezogen').length;
+                                    return `<div class="barrow"><span>${esc(v)}</span>
+                                                <div class="bar" style="width:${(n / Math.max(1, incidents.length)) * 100}%"></div>
+                                                <b>${n}</b></div>`;
+                                })
+                                .join('')}</section>`,
+                    )
+                    .join('')}</div>`;
+            } else if (page === 'Vorfälle') {
+                h += `<div class="toolbar"><input id="q" placeholder="Freitext suchen" aria-label="Freitext" oninput="filter()">${[
+                    [2, 'Land'],
+                    [3, 'Branche'],
+                    [4, 'Angriffstyp'],
+                    [5, 'Akteur'],
+                    [8, 'Status'],
+                    [9, 'Quelle'],
+                ]
+                    .map(
+                        ([i, t]) =>
+                            `<select multiple size="2" id="f${i}" aria-label="${t}" onchange="filter()">
+                                    <option value="">${t}: alle</option>
+                                    ${[...new Set(incidents.map((x) => x[i]))].map((v) => `<option value="${esc(v)}">${esc(i === 9 ? names[v] : v)}</option>`).join('')}</select>`,
+                    )
+                    .join(
+                        '',
+                    )}
+                        <select id="datekind" onchange="filter()" aria-label="Datumsart">
+                        <option value="7">Veröffentlichung</option>
+                        <option value="6">Ereignis</option>
+                        </select>
+                        <input type="date" id="from" aria-label="Von" onchange="filter()"><input type="date" id="to" aria-label="Bis" onchange="filter()">
+                        <select id="sort" aria-label="Sortierung" onchange="filter()">
+                        <option value="desc">Neueste zuerst</option>
+                        <option value="asc">Älteste zuerst</option>
+                        </select>
+                        <button onclick="download('csv')">CSV</button><button
+                            onclick="download('json')">JSON</button></div>
+                        <section class="panel" id="results"></section>`;
+            } else if (page === 'Quellen') {
+                h += `<p class="notice">Alle Quellen sind initial deaktiviert. Der Betreiber entscheidet über Nutzungsrechte, Kosten und Zugangsdaten.</p>
+                    <section class="panel">${table(
+                    [
+                        'Quelle',
+                        'Status',
+                        'Abrufart',
+                        'Intervall',
+                        'Letzter Abruf',
+                        'Letzter Erfolg',
+                        'Abrufstatus',
+                        'Aktualität',
+                        'Aktion',
+                    ],
+                    sources.map((s) =>
+                        row([
+                            esc(s.name),
+                            tag(s.active ? 'Aktiv' : 'Deaktiviert'),
+                            esc(s.method),
+                            s.interval + ' min',
+                            esc(s.last),
+                            esc(s.success || '—'),
+                            esc(s.status || 'Noch nicht abgerufen'),
+                            esc(
+                                !s.active
+                                    ? 'Deaktiviert'
+                                    : s.method === 'Dateiimport'
+                                      ? 'Nicht bewertet'
+                                      : s.status === 'Erfolgreich' && Date.now() - s.successMs < s.interval * 60000
+                                        ? 'Aktuell'
+                                        : s.success
+                                          ? 'Veraltet'
+                                          : 'Unbekannt',
+                            ),
+                            `<button onclick="config(${s.i})">Konfigurieren</button>
+                                    <button ${!s.active || s.method !== 'API' ? 'disabled' : ''} onclick="run(${s.i})">Abruf simulieren</button>`,
+                        ]),
+                    ),
+                )}</section>`;
+            } else if (page === 'Importe') {
+                h += `<section class="panel"><h2>Importhistorie</h2>${table(
+                    ['Quelle', 'Zeit', 'Status', 'Datensätze', 'Fehler'],
+                    logs.map((x) => row(x.map(esc))),
+                )}<h2>Dateiimport (Simulation)</h2><select id="importsource" aria-label="Importquelle">${sources
+                    .filter((s) => s.active && s.method === 'Dateiimport')
+                    .map((s) => `<option value="${s.i}">${s.name}</option>`)
+                    .join(
+                        '',
+                    )}</select>
+                        <input type="file" id="file" accept=".json,.csv" aria-label="Importdatei">
+                        <button onclick="fileImport()">Import simulieren</button>
+                        <p><small>Keine Datei wird übertragen oder inhaltlich importiert.</small></p>
+                        </section>`;
+            } else if (page === 'Datenpflege') {
+                h += `<section class="panel">
+                    <h2>Fachliche Entscheidungen</h2>
+                    <button onclick="mergeDemo()">Dubletten prüfen</button><button
+                        onclick="retentionDemo()">Aufbewahrung / Rücknahmen</button>
+                    <p>${audit.map(esc).join(' · ')}</p>
+                    ${table(
+                    ['Vorfall', 'Status', 'Aktion'],
+                    incidents.map((x) =>
+                        row([
+                            esc(x[1]),
+                            tag(x[8]),
+                            `<button onclick="detail('${x[0]}')">Prüfen</button>
+                                    <button onclick="removeIncident('${x[0]}')">Löschen (Demo)</button>`,
+                        ]),
+                    ),
+                )}</section>`;
+            } else {
+                let data =
+                    page === 'Nachrichten'
+                        ? [
+                              ['Meldung zu Beispielwerk Nord', 'GDELT', '2026-12-30', 'Mit I-001 verknüpft'],
+                              ['Allgemeiner Lagebericht', 'GDELT', '2026-12-29', 'Kein konkreter Vorfall'],
+                          ]
+                        : page === 'Schwachstellen'
+                          ? [
+                                ['DEMO-CVE-001', 'Beispielserver', '9.8', 'Ja', 'CISA KEV'],
+                                ['DEMO-OSV-002', 'demo-lib', '7.5', 'Unbekannt', 'OSV'],
+                                ['DEMO-CVE-003', 'Musterclient', '5.4', 'Nein', 'NIST NVD'],
+                            ]
+                          : [
+                                ['192.0.2.10', 'IP', 'Aktuell', 'ThreatFox'],
+                                ['example.invalid', 'Domain', 'Abgelaufen', 'ThreatFox'],
+                                ['demo-hash', 'Hash', 'Unbekannt', 'ThreatFox'],
+                            ];
+                otherData = data;
+                let heads =
+                    page === 'Nachrichten'
+                        ? ['Titel', 'Quelle', 'Datum', 'Bezug']
+                        : page === 'Schwachstellen'
+                          ? ['Kennung', 'Produkt', 'CVSS', 'Ausgenutzt', 'Quelle']
+                          : ['Indikator', 'Typ', 'Gültigkeit', 'Quelle'];
+                h += `<div class="toolbar"><input id="searchOther" aria-label="Suche" placeholder="Suchen" oninput="otherFilter()"></div>
+                    <p id="otherCount" aria-live="polite">${data.length} Treffer</p>
+                    <section class="panel" id="other">${table(
+                    [...heads, 'Aktion'],
+                    data.map((x, i) => row([...x.map(esc), `<button onclick="otherDetail(${i})">Details</button>`])),
+                )}</section>`;
+            }
+            $('main').innerHTML = h;
+            if (page === 'Lagebild') trend();
+            if (page === 'Vorfälle') {
+                for (const [id, v] of Object.entries(savedFilters)) {
+                    let e = $(id);
+                    if (e) {
+                        if (e.multiple) for (const o of e.options) o.selected = v.includes(o.value);
+                        else e.value = v;
+                    }
+                }
+                filter();
+            }
+        }
+        function trend() {
+            let days = +$('period').value;
+            let counts = {};
+            for (let i = days - 1; i >= 0; i--) {
+                let d = new Date(Date.UTC(2026, 11, 31 - i)).toISOString().slice(0, 10);
+                counts[d] = incidents.filter((x) => x[7] === d && x[8] !== 'Zurückgezogen').length;
+            }
+            $('trend').innerHTML = Object.entries(counts)
+                .map(
+                    ([d, n]) =>
+                        `<div class="barrow"><span>${d}</span>
+                            <div class="bar" style="width:${n * 25}%"></div>
+                            <b>${n}</b></div>`,
+                )
+                .join('');
+        }
+        let otherData = [];
+        function otherDetail(i) {
+            let x = otherData[i];
+            dialog(
+                `<h2>${esc(x[0])}</h2>
+                    <p>${x.slice(1).map(esc).join(' · ')}</p>
+                    <p>Fiktiver Beleg DEMO-${i + 1}</p>
+                    ${page === 'Indikatoren' ? `<p>Beobachtung: ${['2026-12-01', '2026-06-01', 'Unbekannt'][i]} · Ablauf: ${['2027-06-01', '2026-12-01', 'Unbekannt'][i]} (Demo)</p>` : ''}<button onclick="modal.close()">Schließen</button>`,
+            );
+        }
+        function otherFilter() {
+            let q = $('searchOther').value.toLowerCase();
+            document
+                .querySelectorAll('#other tbody tr')
+                .forEach((r) => (r.hidden = !r.textContent.toLowerCase().includes(q)));
+            $('otherCount').textContent =
+                document.querySelectorAll('#other tbody tr:not([hidden])').length + ' Treffer';
+        }
+        function filter() {
+            if ($('from').value && $('to').value && $('from').value > $('to').value) {
+                filtered = [];
+                $('results').innerHTML = '<p role="alert">Ungültiger Zeitraum: Von liegt nach Bis.</p>';
+                return;
+            }
+            let q = $('q').value.toLowerCase(),
+                k = +$('datekind').value;
+            filtered = incidents
+                .filter(
+                    (x) =>
+                        x.join(' ').toLowerCase().includes(q) &&
+                        [2, 3, 4, 5, 8, 9].every(
+                            (i) =>
+                                !$('f' + i).selectedOptions.length ||
+                                [...$('f' + i).selectedOptions].some((o) => !o.value || o.value === String(x[i])),
+                        ) &&
+                        (!$('from').value || x[k] >= $('from').value) &&
+                        (!$('to').value || x[k] <= $('to').value),
+                )
+                .sort(
+                    (a, b) =>
+                        ($('sort').value === 'asc' ? 1 : -1) * a[k].localeCompare(b[k]) || a[0].localeCompare(b[0]),
+                );
+            $('results').innerHTML =
+                `<small>${filtered.length} Vorfälle · nach gewähltem Datum sortiert</small>` +
+                table(
+                    ['ID', 'Organisation', 'Land', 'Typ', 'Veröffentlicht', 'Status', 'Quelle', ''],
+                    filtered.map((x) =>
+                        row([
+                            esc(x[0]),
+                            esc(x[1]),
+                            esc(x[2]),
+                            esc(x[4]),
+                            esc(x[7]),
+                            tag(x[8]),
+                            esc(names[x[9]]),
+                            `<button onclick="detail('${x[0]}')">Details</button>`,
+                        ]),
+                    ),
+                );
+        }
+        function dialog(h) {
+            $('modal').innerHTML = h.replace('<h2>', '<h2 id="dialogTitle">');
+            $('modal').showModal();
+        }
+        function detail(id) {
+            let x = incidents.find((x) => x[0] === id);
+            dialog(
+                `<h2>${esc(x[1])}</h2>
+                    ${tag(x[8])}
+                    <p>ID: ${id} · ${esc(x[2])} · ${esc(x[3])} · ${esc(x[4])}</p>
+                    <p>Ereignis: ${x[6]} · Veröffentlichung: ${x[7]}</p>
+                    <p>Akteur: ${esc(x[5])}</p>
+                    <h3>Quellenbeleg</h3>
+                    <p>Demo-Beleg ${id}-B1 · ${esc(meta[id]?.evidence || 'Fiktive Quellenmeldung')} · ${esc(meta[id]?.reason || 'Keine Bearbeitungsbegründung')}</p>
+                    <a href="${urls[x[9]]}" target="_blank" rel="noopener">${names[x[9]]} (Anbieterwebsite)</a>
+                    <p>Fiktiver Beleg zur Demonstration, keine reale Bestätigung.</p>
+                    ${meta[id]?.merged ? '<p>Zusatzbeleg DEMO-GDELT-01: abweichendes Ereignisdatum 30.12.2026 (Konflikt bleibt sichtbar).</p>' : ''}${admin() ? `<label>Fachlicher Status
+                        <select id="status">${['Behauptet', 'Berichtet', 'Bestätigt', 'Unbekannt', 'Zurückgezogen'].map((s) => `<option ${s === x[8] ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+                        <label>Evidenz (DEMO-PRUEFBELEG oder DEMO-BEHÖRDENBELEG)<input id="evidence" value="${esc(meta[id]?.evidence || '')}"></label>
+                        <label>Begründung<input id="reason" value="${esc(meta[id]?.reason || '')}" placeholder="Begründung der Demo-Entscheidung"></label>
+                        <button onclick="saveStatus('${id}')">Status speichern</button>` : ''}
+                    <button onclick="modal.close()">Schließen</button>`,
+            );
+        }
+        function saveStatus(id) {
+            if (!admin()) return alert('Nicht berechtigt');
+            if (
+                $('status').value === 'Bestätigt' &&
+                !['DEMO-PRUEFBELEG', 'DEMO-BEHÖRDENBELEG'].includes($('evidence').value.trim())
+            )
+                return alert('Evidenz erforderlich');
+            if (!$('reason').value.trim()) return alert('Begründung erforderlich');
+            meta[id] = { ...meta[id], reason: $('reason').value, evidence: $('evidence').value };
+            incidents.find((x) => x[0] === id)[8] = $('status').value;
+            $('modal').close();
+            show(page);
+        }
+        function mergeDemo() {
+            if (!admin()) return;
+            if (!incidents.some((x) => x[0] === 'I-001')) return alert('Kein Kandidat vorhanden.');
+            dialog(
+                `<h2>Dublettenprüfung</h2>
+                    <p>I-001 und DEMO-GDELT-01: ähnlicher Name, abweichendes Ereignisdatum. Beide Aussagen bleiben erhalten.</p>
+                    <label>Begründung<input id="mergeReason"></label>
+                    <button onclick="mergeDecision(true)">Beleg zuordnen</button><button
+                        onclick="mergeDecision(false)">Ablehnen / Zuordnung aufheben</button><button
+                        onclick="modal.close()">Abbrechen</button>`,
+            );
+        }
+        function mergeDecision(value) {
+            if (!admin() || !incidents.some((x) => x[0] === 'I-001')) return;
+            if (!$('mergeReason').value.trim()) return alert('Begründung erforderlich');
+            meta['I-001'] = { ...meta['I-001'], merged: value };
+            audit.push(
+                'I-001: ' +
+                    (value ? 'Beleg zugeordnet' : 'Zuordnung abgelehnt / aufgehoben') +
+                    ' – ' +
+                    $('mergeReason').value,
+            );
+            modal.close();
+            show(page);
+        }
+        function retentionDemo() {
+            if (!admin()) return;
+            dialog(
+                `<h2>Aufbewahrung und Rücknahme</h2>
+                    <label>Vorfall
+                    <select id="retId">${incidents.map((x) => `<option>${x[0]}</option>`).join('')}</select></label>
+                    <label>Aufbewahrungstage<input type="number" min="1" id="days" value="365"></label>
+                    <button onclick="if(admin()&&$('days').checkValidity()&&$('days').value){meta[$('retId').value]={...meta[$('retId').value],retention:+$('days').value};
+                        audit.push($('retId').value+' Aufbewahrung '+$('days').value+' Tage');
+                        modal.close();
+                        show(page)}">Speichern</button><button
+                        onclick="if(admin()){let x=incidents.find(x=>x[0]===$('retId').value);
+                        if(x)x[8]='Zurückgezogen';
+                        audit.push('Rücknahme '+$('retId').value);
+                        modal.close();
+                        show(page)}">Zurückziehen</button>`,
+            );
+        }
+        function removeIncident(id) {
+            if (!admin()) return alert('Nicht berechtigt');
+            if (confirm('Fiktiven Vorfall aus der Demo löschen?')) {
+                incidents = incidents.filter((x) => x[0] !== id);
+                delete meta[id];
+                audit.push('Vorfall ' + id + ' gelöscht');
+                show(page);
+            }
+        }
+        function config(i) {
+            if (!admin()) return alert('Nicht berechtigt');
+            let s = sources[i];
+            dialog(
+                `<h2>${s.name}</h2>
+                    <p><a href="${urls[i]}" target="_blank" rel="noopener">Anbieterinformationen</a></p>
+                    <label><input type="checkbox" id="enabled" ${s.active ? 'checked' : ''}> Quelle aktivieren</label>
+                    <label>Abrufart
+                    <select id="method">${methods(
+                    i,
+                )
+                    .map((m) => `<option ${m === s.method ? 'selected' : ''}>${m}</option>`)
+                    .join(
+                        '',
+                    )}</select></label>
+                        <label>Intervall (Minuten)<input type="number" id="interval" min="1" value="${s.interval}"></label>
+                        <label>API-Key (nur Platzhalter)<input type="password" disabled placeholder="Keine echten Schlüssel eingeben"></label>
+                        <label><input type="checkbox" id="approved" ${s.approved ? 'checked' : ''}> Nutzungsrechte und gegebenenfalls Kosten geklärt</label>
+                        <label><input type="checkbox" id="exportOK" ${s.export ? 'checked' : ''}> Weitergabe freigegeben</label>
+                        <button class="primary" onclick="saveConfig(${i})">Speichern</button>
+                        <button onclick="modal.close()">Abbrechen</button>`,
+            );
+        }
+        function saveConfig(i) {
+            if (!admin()) return alert('Nicht berechtigt');
+            if (!methods(i).includes($('method').value)) return alert('Abrufart nicht unterstützt');
+            if ($('enabled').checked && !$('approved').checked) return alert('Betreiberfreigabe erforderlich.');
+            if (!$('interval').checkValidity() || !$('interval').value)
+                return alert('Gültiges Intervall erforderlich.');
+            Object.assign(sources[i], {
+                active: $('enabled').checked,
+                approved: $('approved').checked,
+                export: $('exportOK').checked,
+                method: $('method').value,
+                interval: +$('interval').value,
+            });
+            $('modal').close();
+            show(page);
+        }
+        function run(i, fromFile = false) {
+            if (!admin() || !sources[i]?.active || (!fromFile && sources[i].method !== 'API'))
+                return alert('Abruf nicht zulässig');
+            dialog(
+                `<h2>Import simulieren</h2>
+                    <p id="runState" role="status"></p>
+                    <label>Ergebnis
+                    <select id="outcome">
+                    <option>Erfolgreich</option>
+                    <option>Teilweise erfolgreich</option>
+                    <option>Fehlgeschlagen</option>
+                    </select></label>
+                    <button onclick="startRun(${i})">Ausführen</button><button
+                        onclick="modal.close()">Abbrechen</button>`,
+            );
+        }
+        function startRun(i) {
+            if (!admin() || !sources[i]?.active) return;
+            const d = $('modal');
+            $('runState').textContent = 'Import läuft …';
+            d.querySelectorAll('button,select').forEach((e) => (e.disabled = true));
+            setTimeout(() => {
+                if (d.open && $('outcome') && admin()) finishRun(i);
+            }, 350);
+        }
+        function finishRun(i) {
+            if (!admin() || !sources[i].active || !sources[i].approved) return;
+            let s = sources[i],
+                status = $('outcome').value;
+            s.last = new Date().toLocaleString('de-DE');
+            s.status = status;
+            if (status === 'Erfolgreich') {
+                s.success = s.last;
+                s.successMs = Date.now();
+            }
+            logs.unshift([
+                s.name,
+                s.last,
+                status,
+                status === 'Fehlgeschlagen' ? 0 : status === 'Erfolgreich' ? 5 : 3,
+                status === 'Erfolgreich' ? 0 : 2,
+            ]);
+            $('modal').close();
+            show(page);
+        }
+        function fileImport() {
+            if (!$('importsource').value || !$('file').files.length || !/\.(csv|json)$/i.test($('file').files[0].name))
+                return alert('Aktive Quelle und Datei auswählen.');
+            if (!admin() || sources[+$('importsource').value]?.method !== 'Dateiimport') return alert('Nicht zulässig');
+            run(+$('importsource').value, true);
+        }
+        function download(type) {
+            let allowed = filtered.filter(
+                (x) =>
+                    sources[x[9]].approved &&
+                    sources[x[9]].export &&
+                    (!meta[x[0]]?.merged || (sources[2].approved && sources[2].export)),
+            );
+            if (!allowed.length) return alert('Keine Exportfreigabe für die ausgewählten Quellen.');
+            let data =
+                type === 'json'
+                    ? JSON.stringify(
+                          allowed.map((x) => ({
+                              id: x[0],
+                              organisation: x[1],
+                              land: x[2],
+                              status: x[8],
+                              quelle: names[x[9]],
+                              branche: x[3],
+                              typ: x[4],
+                              akteur: x[5],
+                              ereignis: x[6],
+                              veroeffentlichung: x[7],
+                              beleg: x[0] + '-B1',
+                              entscheidung: meta[x[0]] || null,
+                          })),
+                          null,
+                          2,
+                      )
+                    : 'ID,Organisation,Land,Status,Quelle,Branche,Typ,Akteur,Ereignis,Veröffentlichung,Beleg,Begründung,Evidenz\n' +
+                      allowed
+                          .map((x) =>
+                              [
+                                  x[0],
+                                  x[1],
+                                  x[2],
+                                  x[8],
+                                  names[x[9]],
+                                  x[3],
+                                  x[4],
+                                  x[5],
+                                  x[6],
+                                  x[7],
+                                  x[0] + '-B1',
+                                  meta[x[0]]?.reason || '',
+                                  meta[x[0]]?.evidence || '',
+                              ]
+                                  .map(
+                                      (v) =>
+                                          '"' +
+                                          String(/^[=+@\-\t\r]/.test(String(v)) ? "'" + v : v).replaceAll('"', '""') +
+                                          '"',
+                                  )
+                                  .join(','),
+                          )
+                          .join('\n');
+            let a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([data], { type: type === 'json' ? 'application/json' : 'text/csv' }));
+            a.download = 'cti-demo.' + type;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            if (allowed.length < filtered.length) alert('Nicht freigegebene Datensätze wurden ausgelassen.');
+        }
+        $('role').onchange = () => {
+            if ($('modal').open) $('modal').close();
+            show(page);
+        };
+        show(page);
+    </script>
+</html>

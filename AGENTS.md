@@ -63,7 +63,8 @@ In dieser Reihenfolge:
 3. [`spec/architecture.md`](spec/architecture.md) — Komponenten- und Sequenzsicht.
 4. [`docs/plan/adr/`](docs/plan/adr/) — ADR-Verzeichnis und -Index.
 5. [`docs/plan/planning/in-progress/roadmap.md`](docs/plan/planning/in-progress/roadmap.md) — Wellen-Sequenz.
-6. `docs/user/*` *(falls vorhanden)* — Operations, Quality, Releasing. <!-- d-check:ignore (Verzeichnis optional; entlinkt, da im frischen Repo selten vorhanden) -->
+6. `docs/user/*` *(falls vorhanden)* — Operations, Quality, Releasing.
+   <!-- d-check:ignore (Verzeichnis optional; entlinkt, da im frischen Repo selten vorhanden) -->
 7. [`README.md`](README.md) — Projekt-Überblick.
 8. **AGENTS.md (diese Datei).**
 9. [`harness/README.md`](harness/README.md) — Harness-Einstieg.
@@ -79,28 +80,24 @@ In dieser Reihenfolge:
 Die Umgebung, in der ein Lauf stattfindet, ist festgelegt (gepinnt) und
 adressierbar (ein Beleg sagt, welche es war).
 
-**Variante A — Docker-Weg** (die Umgebung wird aus gepinnten Eingaben gebaut):
-
-Kein lokales <venv/SDK/Toolchain-Install>. Alles läuft über `make`
-(das Docker nutzt). Der Host braucht mindestens Docker und `make`; führt das
-Repo einen Tool-/Versions-Check, nennt dessen Inventar den Rest (Pfad in
-`harness/sensors/environment-check.md`).
-
-**Falsch:** <z.B. `pip install ...`>
-**Richtig:** <z.B. `<make-target>`>
-
 **Variante B — Prüf-Weg** (die vorhandene Umgebung wird gegen Pins geprüft):
 
-Die Pins stehen in <Soll-Quelle>; `make environment-check` vergleicht sie mit
-dem Ist, bevor Gates laufen (Grenze, Ausgänge und Ausführungsort; Pfad des
-Inventars in `harness/sensors/environment-check.md`).
+Die Vorgaben je Werkzeug stehen in `tools/harness/environment-inventory.txt`, der Go-Pin in `go.mod`, der Pin von
+d-check in `d-check.mk`. `make environment-check` vergleicht das Inventar mit dem Ist, bevor Gates laufen,
+`make pin-check` hält Inventar und Ist gegen die Pin-Stellen (Grenzen und Ausgänge in
+[`environment-check.md`](harness/sensors/environment-check.md) und [`pin-check.md`](harness/sensors/pin-check.md), Wahl
+des Wegs in [MR-001](harness/conventions.md#mr-001)). Docker ist nicht erforderlich.
 
-**Falsch:** <z.B. ein Werkzeug aktualisieren, ohne den Pin zu ändern>
-**Richtig:** <z.B. den Pin ändern, dann `make environment-check`>
+**Alles wird über `make` aufgerufen:** Bauen, Testen, Formatieren, Prüfen und Starten. Kein direkter Aufruf von `go`
+oder einem anderen Projektwerkzeug; fehlt ein Target, wird es in `repo.mk` angelegt und in `harness/README.md` §Sensors
+eingetragen. Werkzeuge installiert oder aktualisiert der Mensch, nicht der Agent.
+
+**Falsch:** `go test ./...` direkt aufrufen; Go aktualisieren, ohne den Pin zu ändern.
+**Richtig:** Das passende `make`-Target aufrufen; den Pin in `go.mod` und Inventar ändern, Go auf diesen
+Stand bringen, dann `make environment-check pin-check`.
 
 **Begründung:** Umgebungs-Zusage — ohne festgelegte und belegbare Umgebung
-sind lokale Gate-Läufe kein Vertrag. Träger ist je nach Variante das Image (A)
-oder der Pin mit seinem Check (B).
+sind lokale Gate-Läufe kein Vertrag. Träger ist der Pin mit seinem Check.
 
 ### 3.2 Suppression-Verbot
 
