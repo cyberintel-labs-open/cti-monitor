@@ -91,7 +91,7 @@ müssen übernommen werden; unveränderte Datensätze dürfen nicht vervielfacht
 **Fälligkeit:** Eine aktivierte, regelmäßig abgefragte Quelle ist fällig, wenn seit dem Beginn ihres letzten Versuchs
 das Abrufintervall abgelaufen ist oder noch kein Versuch stattfand. Als Versuch zählt jeder geplante, manuelle oder
 einmalige Abruf; ein unterbrochener Lauf zählt nicht, die Quelle bleibt fällig. Beim Start der Weboberfläche wird jede
-fällige Quelle genau einmal abgerufen, sobald ihre Quoten und Wartefristen es zulassen und keine Abrufsperre nach
+fällige Quelle genau einmal abgerufen, sobald ihre Quoten und Wartefristen es zulassen und keine Freigabesperre nach
 LH-FA-13 besteht. Nach einem gescheiterten Lauf folgt der nächste automatische Lauf erst bei erneuter Fälligkeit. Quoten
 und Wartefristen der Quelle gelten für jede Anfrage, auch bei Wiederholungen innerhalb eines Laufs und über einen
 Neustart des Programms hinweg. Nach einem unterbrochenen Lauf werden bereits vollständig übernommene Teilabrufe nicht
@@ -353,7 +353,8 @@ können. Für die Filterung gelten folgende Regeln:
   gewählten Kalendertags. „Letzte n Tage“ umfasst den heutigen und die n − 1 vorhergehenden Kalendertage.
 - **Veröffentlichungsdatum eines Vorfalls** ist das früheste bekannte Veröffentlichungsdatum seiner nicht
   zurückgezogenen Quellenbelege nach LH-FA-05, also auch verknüpfter Nachrichtenmeldungen. Ist von diesen kein Datum
-  bekannt oder der Vorfall zurückgezogen, gilt das früheste aller Quellenbelege.
+  bekannt oder der Vorfall zurückgezogen, gilt das früheste aller Quellenbelege; stammt es bei einem nicht
+  zurückgezogenen Vorfall aus einem zurückgezogenen Beleg, wird es so gekennzeichnet.
 - **Zeitzone:** Kalendertage beziehen sich auf die vom Betreiber systemweit eingestellte und in der Oberfläche
   angezeigte Zeitzone; Ausgangswert ist die Zeitzone des Rechners. Reine Datumsangaben gelten ohne Umrechnung für den
   genannten Kalendertag.
@@ -574,10 +575,10 @@ und bekannte Ausnutzung, weder für Filter und Sortierung noch für Statistik un
 nach LH-FA-04 suchbar. Bei einem nicht zurückgezogenen Vorfall gilt dasselbe je Feld, sobald ein anderer, nicht
 zurückgezogener Beleg oder der Betreiber einen Wert dafür liefert; sonst zählt der Wert des zurückgezogenen Datensatzes
 weiter und wird als solcher gekennzeichnet. Für das Veröffentlichungsdatum gelten LH-FA-06 und LH-FA-10. Die Titel von
-Handbelegen und verknüpften Nachrichtenmeldungen gehören zum Beleg und ersetzen den Titel des Vorfalls nicht. Der Filter
-nach Quelle findet einen Eintrag auch über zurückgezogene Datensätze. In der Detailansicht bleiben alle Werte
-zurückgezogener Datensätze gekennzeichnet sichtbar. Ist der Eintrag selbst zurückgezogen, zählen die Werte aller
-Datensätze.
+Handbelegen und verknüpften Nachrichtenmeldungen gehören zum Beleg und ersetzen den Titel des Vorfalls nicht; nur wenn
+er sonst keinen hat, gilt der Titel seines frühesten Belegs. Der Filter nach Quelle findet einen Eintrag auch über
+zurückgezogene Datensätze. In der Detailansicht bleiben alle Werte zurückgezogener Datensätze gekennzeichnet sichtbar.
+Ist der Eintrag selbst zurückgezogen, zählen die Werte aller Datensätze.
 
 Die Aufbewahrungsfrist wirkt je Datensatz einer Quelle. Sie beginnt mit seiner letzten Übernahme oder Änderung aus der
 Quelle; liefert die Quelle ihn unverändert erneut, verlängert das die Frist nicht. Ohne eingestellte Frist werden
@@ -596,12 +597,12 @@ erfassten Belege werden mit entfernt.
 
 Vom Betreiber gelöschte Datensätze dürfen durch erneuten Import nicht zurückkehren, auch nicht in geänderter Fassung;
 ausgenommen ist der unten geregelte Fall fehlender oder nicht anwendbarer Löschvermerke. Nach Fristablauf entfernte
-Datensätze werden, solange ihr Löschvermerk besteht, nicht wieder aufgenommen, wenn die Quelle sie unverändert liefert;
-eine geänderte Fassung wird mit neuer Frist übernommen. Verlängert der Betreiber die Frist oder hebt er sie auf, lädt
-der nächste Abruf, bei manuellen Quellen der nächste Dateiimport, die entfernten Datensätze nach, deren Frist dadurch
-noch nicht abgelaufen ist, soweit die Quelle sie bereitstellt; ihr ursprünglicher Fristbeginn gilt weiter. Mit der
-Wiederaufnahme endet der Löschvermerk, und der Datensatz wird im Übrigen wie ein neuer behandelt: Eine frühere
-Zusammenführung, andere Betreiberentscheidungen und mit entfernte Handbelege kehren nicht zurück.
+Datensätze werden, solange ein anwendbarer Löschvermerk besteht, nicht wieder aufgenommen, wenn die Quelle sie
+unverändert liefert; eine geänderte Fassung wird mit neuer Frist übernommen. Verlängert der Betreiber die Frist oder
+hebt er sie auf, lädt der nächste Abruf, bei manuellen Quellen der nächste Dateiimport, die entfernten Datensätze nach,
+deren Frist dadurch noch nicht abgelaufen ist, soweit die Quelle sie bereitstellt; ihr ursprünglicher Fristbeginn gilt
+weiter. Mit der Wiederaufnahme endet der Löschvermerk, und der Datensatz wird im Übrigen wie ein neuer behandelt: Eine
+frühere Zusammenführung, andere Betreiberentscheidungen und mit entfernte Handbelege kehren nicht zurück.
 
 Um diese Regeln anzuwenden, dürfen ausschließlich Löschvermerke erhalten bleiben; gelöschte Inhalte enthalten sie nicht.
 Der Vermerk zu einem Datensatz besteht aus Quelle, Quellenidentität, Löschzeitpunkt, Löschgrund und, bei Fristablauf,
@@ -611,25 +612,33 @@ Vorfall-IDs werden nicht neu vergeben. Das Merkmal zum Erkennen von Änderungen 
 löschende Angaben enthält, werden nur in einer Form aufbewahrt, aus der sich die Angaben allein mit Datenbestand und
 Löschvermerk nicht bestimmen lassen, auch nicht durch Ausprobieren bekannter Werte.
 
-Bei der Wiederherstellung einer Sicherung wendet das System alle Löschvermerke aus Löschungen des Betreibers an, die in
-der Sicherung oder im noch vorhandenen Datenbestand stehen; einen gelöschten Vorfall entfernt es dabei auch dann, wenn
-ihm verknüpfte Nachrichtenmeldungen blieben. Für den Fristablauf gelten dagegen Fristen und Löschvermerke der Sicherung,
-nicht die des ersetzten Datenbestands. Seit der Sicherung abgelaufene Datensätze können daher mit neuer Frist
-zurückkehren, wenn die Quelle sie noch liefert. Weicht eine Frist von der zuletzt eingestellten ab, nennt das System je
-Quelle beide Werte; ist die zuletzt eingestellte unbekannt, nennt es nur die der Sicherung. Können Löschvermerke fehlen,
-etwa nach einem Ausfall des Datenträgers, nennt es die Zeit seit der Sicherung als betroffenen Zeitraum. Lassen sich
-vorhandene Löschvermerke nicht anwenden, etwa weil ein dafür nötiger Schlüssel fehlt, nennt es je Quelle deren Anzahl
-und die Löschzeitpunkte. In beiden Fällen besteht eine **Abrufsperre**: Bis der Betreiber sie in der Weboberfläche
-aufhebt, erfolgen weder Abrufe noch Dateiimporte, auch nicht über die Kommandozeile oder nach einem Neustart.
-Währenddessen kann er Löschungen an vorhandenen Datensätzen wiederholen und Quellen deaktivieren; der Hinweis bleibt so
-lange sichtbar. Die Prüfung eines Quellenzugangs bleibt möglich, übernimmt aber keine Daten. Beim Aufheben weist das
-System darauf hin, dass betroffene Datensätze aus aktivierten Quellen zurückkehren können und dann erneut zu löschen
-sind.
+Bei der Wiederherstellung einer Sicherung übernimmt das System alle Löschvermerke aus Löschungen des Betreibers, die in
+der Sicherung oder im noch vorhandenen Datenbestand stehen, und wendet sie an, bevor Daten angezeigt oder ausgegeben
+werden. Einen gelöschten Vorfall entfernt es dabei auch dann, wenn ihm verknüpfte Nachrichtenmeldungen blieben. Ist er
+in der Sicherung mit nicht gelöschten Vorfällen zusammengeführt, löst das System ihn nach den Regeln aus LH-FA-04 heraus
+und entfernt nur ihn; nach der Zusammenführung hinzugekommene Belege bleiben beim verbleibenden Vorfall, der zur
+erneuten Bewertung gekennzeichnet wird.
 
-Ist die Frist einer Quelle in der Sicherung kürzer als die zuletzt eingestellte oder ist diese unbekannt, und würde sie
-vorhandene Datensätze sofort entfernen, werden diese zunächst nicht entfernt. Das System nennt deren Zahl und die Zahl
-der dadurch entfallenden Vorfälle. Auch dann besteht die Abrufsperre; sie lässt sich erst aufheben, wenn der Betreiber
-je betroffener Quelle die Frist der Sicherung bestätigt oder eine andere eingestellt hat.
+Für den Fristablauf gelten Fristen und Löschvermerke der Sicherung, nicht die des ersetzten Datenbestands. Abgelaufene
+Datensätze können daher mit neuer Frist zurückkehren, wenn die Quelle sie noch liefert und ihr Löschvermerk nur im
+ersetzten Datenbestand stand oder nicht anwendbar ist.
+
+Nach jeder Wiederherstellung besteht eine **Freigabesperre**, bis der Betreiber sie in der Weboberfläche aufhebt; ein
+Neustart beendet sie nicht. Solange sie besteht, wird kein Datensatz durch Fristablauf entfernt, und es erfolgen weder
+Abrufe noch Dateiimporte, auch nicht über die Kommandozeile. Alle übrigen Funktionen bleiben nutzbar; insbesondere kann
+der Betreiber Löschungen wiederholen, Quellen deaktivieren, Zugänge prüfen und Fristen ohne gesonderte Bestätigung
+ändern. Vor dem Aufheben zeigt das System:
+
+- je Quelle die eingestellte Frist sowie die Zahl der Datensätze und der dadurch entfallenden Vorfälle, die nach dem
+  Aufheben sofort entfernt werden,
+- den Zeitpunkt der Sicherung und den Hinweis, dass spätere Löschungen fehlen können, soweit ihre Löschvermerke nicht
+  aus dem ersetzten Datenbestand übernommen wurden,
+- je Quelle Anzahl und Löschzeitpunkte der Löschvermerke, die sich nicht anwenden lassen, etwa weil ein dafür nötiger
+  Schlüssel fehlt,
+- den Hinweis, dass davon betroffene Datensätze aus aktivierten Quellen zurückkehren können und dann erneut zu löschen
+  sind.
+
+Mit dem Aufheben bestätigt der Betreiber diese Angaben; danach gelten die eingestellten Fristen wieder.
 
 **Akzeptanzkriterien:**
 
@@ -641,30 +650,39 @@ je betroffener Quelle die Frist der Sicherung bestätigt oder eine andere einges
   bis zu ihrer Ablösung, Sicherungen auf Anforderung und vor einer Umstellung, bis er sie selbst löscht.
 - **Boundary:** Given eine zurückgezogene Schwachstelle, when die Rücknahme importiert wird, then ist sie als
   zurückgezogen gekennzeichnet und standardmäßig ausgeblendet.
-- **Boundary:** Given ein Datensatz am Ende seiner Aufbewahrungsfrist, when die Frist erreicht wird, then wird er aus
-  Recherche, Statistik, Export und Schnittstelle entfernt; läuft die Frist bei beendetem Programm ab, geschieht das beim
-  nächsten Start, bevor Daten angezeigt oder ausgegeben werden.
+- **Boundary:** Given ein Datensatz am Ende seiner Aufbewahrungsfrist und keine Freigabesperre, when die Frist erreicht
+  wird, then wird er aus Recherche, Statistik, Export und Schnittstelle entfernt; läuft die Frist bei beendetem Programm
+  ab, geschieht das beim nächsten Start, bevor Daten angezeigt oder ausgegeben werden.
 - **Boundary:** Given eine Sicherung, die einen später vom Betreiber gelöschten Datensatz enthält, und ein noch lesbarer
-  Datenbestand mit dem Löschvermerk, when sie wiederhergestellt wird, then ist der Datensatz vor der Freigabe des
-  Systems für Anwender wieder entfernt.
+  Datenbestand mit dem Löschvermerk, when sie wiederhergestellt wird, then ist der Datensatz entfernt, bevor Daten
+  angezeigt oder ausgegeben werden.
 - **Boundary:** Given eine Sicherung mit einer Frist von 365 Tagen und eine danach versehentlich auf drei Tage verkürzte
   Frist, when die Sicherung wiederhergestellt wird, then sind die nur durch die Verkürzung entfernten Datensätze samt
-  Betreiberentscheidungen und Handbelegen wieder vorhanden, es gelten 365 Tage und beide Werte werden genannt.
+  Betreiberentscheidungen und Handbelegen wieder vorhanden und es gelten 365 Tage.
 - **Boundary:** Given eine Sicherung mit einer Frist von 30 Tagen, eine danach auf 365 Tage verlängerte Frist und 50
-  Tage alte Vorfälle, when die Sicherung wiederhergestellt wird, then bleiben die Vorfälle samt Betreiberentscheidungen
-  und Handbelegen vorhanden und ihre Zahl wird genannt; bestätigt der Betreiber 30 Tage, werden sie entfernt, stellt er
+  Tage alte Vorfälle, when die Sicherung wiederhergestellt wird, then bleiben sie samt Betreiberentscheidungen und
+  Handbelegen vorhanden, auch nach einem Neustart und nach erneutem Einspielen derselben Sicherung, und ihre Zahl wird
+  vor dem Aufheben der Sperre genannt; hebt der Betreiber sie bei 30 Tagen auf, werden sie entfernt, stellt er vorher
   365 Tage ein, bleiben sie.
+- **Boundary:** Given eine Freigabesperre und ein Datensatz, dessen Frist währenddessen abläuft, when der Betreiber die
+  Frist vor dem Aufheben verlängert, then bleibt er vorhanden.
+- **Boundary:** Given eine Sicherung, in der die Vorfälle A und B zusammengeführt sind, und danach die Trennung und die
+  Löschung von B, when die Sicherung mit noch lesbarem Datenbestand wiederhergestellt wird, then ist B samt seinen
+  Angaben entfernt und A mit den eigenen Angaben vorhanden und zur erneuten Bewertung gekennzeichnet.
+- **Boundary:** Given eine Sicherung mit den getrennten Vorfällen A und B, die danach zusammengeführt und als ein
+  Vorfall gelöscht wurden, when die Sicherung mit noch lesbarem Datenbestand wiederhergestellt wird, then sind beide
+  entfernt.
 - **Boundary:** Given eine Sicherung mit einem Vorfall, der aus einer Nachrichtenmeldung angelegt und nach der Sicherung
   vom Betreiber gelöscht wurde, und ein noch lesbarer Datenbestand, when die Sicherung wiederhergestellt wird, then ist
   der Vorfall samt Handbelegen entfernt und die Nachrichtenmeldung vorhanden.
 - **Boundary:** Given eine Sicherung vom Montag, ein am Dienstag gelöschter Datensatz und ein am Mittwoch ausgefallener
-  Datenträger, when die Sicherung auf einem neuen Datenträger wiederhergestellt wird, then nennt das System die Zeit
-  seit der Sicherung als Zeitraum, für den Löschungen fehlen können, und die Abrufsperre besteht.
+  Datenträger, when die Sicherung auf einem neuen Datenträger wiederhergestellt wird, then nennt das System vor dem
+  Aufheben der Freigabesperre den Zeitpunkt der Sicherung und weist darauf hin, dass spätere Löschungen fehlen können.
 - **Boundary:** Given eine Sicherung mit geschützten Löschvermerken und ein neuer Rechner ohne den zugehörigen
-  Schlüssel, when sie wiederhergestellt wird, then nennt das System je Quelle Anzahl und Löschzeitpunkte der nicht
-  anwendbaren Löschvermerke, und die Abrufsperre besteht.
-- **Boundary:** Given eine bestehende Abrufsperre und fällige Quellen, when die Weboberfläche gestartet wird, then wird
-  keine Quelle abgerufen; deaktiviert der Betreiber eine davon und hebt die Sperre auf, werden nur die übrigen
+  Schlüssel, when sie wiederhergestellt wird, then nennt das System vor dem Aufheben der Freigabesperre je Quelle Anzahl
+  und Löschzeitpunkte der nicht anwendbaren Löschvermerke.
+- **Boundary:** Given eine bestehende Freigabesperre und fällige Quellen, when die Weboberfläche gestartet wird, then
+  wird keine Quelle abgerufen; deaktiviert der Betreiber eine davon und hebt die Sperre auf, werden nur die übrigen
   abgerufen.
 - **Boundary:** Given eine CVE mit Datensätzen aus OSV und NVD, when OSV seinen zurückzieht, then bleibt die
   Schwachstelle ohne Zuschaltung sichtbar und nur der OSV-Datensatz ist als zurückgezogen gekennzeichnet.
@@ -677,8 +695,8 @@ je betroffener Quelle die Frist der Sicherung bestätigt oder eine andere einges
 - **Boundary:** Given ein Vorfall mit Belegen aus zwei Quellen, when die Frist für den Datensatz der einen abläuft, then
   bleibt der Vorfall mit den Werten der anderen bestehen und ist zur erneuten Bewertung gekennzeichnet; läuft auch deren
   Frist ab, ist er samt von Hand erfassten Belegen entfernt.
-- **Boundary:** Given ein nach Fristablauf entfernter Datensatz mit Löschvermerk, when die Quelle ihn unverändert
-  liefert, then wird er nicht aufgenommen; liefert sie ihn geändert, wird er mit neuer Frist aufgenommen.
+- **Boundary:** Given ein nach Fristablauf entfernter Datensatz mit anwendbarem Löschvermerk, when die Quelle ihn
+  unverändert liefert, then wird er nicht aufgenommen; liefert sie ihn geändert, wird er mit neuer Frist aufgenommen.
 - **Boundary:** Given ein nach einer Frist von 30 Tagen entfernter Datensatz, when der Betreiber die Frist am 40. Tag
   auf 90 Tage verlängert und die Quelle ihn unverändert liefert, then wird er wieder aufgenommen und 90 Tage nach dem
   ursprünglichen Fristbeginn entfernt.
@@ -686,7 +704,7 @@ je betroffener Quelle die Frist der Sicherung bestätigt oder eine andere einges
   aufgehoben wird, then bleibt er gelöscht.
 - **Negative:** Given eine verkürzte Frist, durch die vorhandene Datensätze sofort entfielen, when der Betreiber die
   Bestätigung ablehnt, then gilt die bisherige Frist weiter und kein Datensatz wird entfernt.
-- **Negative:** Given eine bestehende Abrufsperre, when ein manueller oder einmaliger Abruf oder ein Dateiimport
+- **Negative:** Given eine bestehende Freigabesperre, when ein manueller oder einmaliger Abruf oder ein Dateiimport
   angefordert wird, then wird er mit Hinweis auf die Sperre und ihre Aufhebung abgelehnt.
 - **Negative:** Given ein vom Betreiber gelöschter Datensatz mit anwendbarem Löschvermerk, when die Quelle ihn
   unverändert oder geändert erneut liefert, then wird er nicht wieder aufgenommen.
@@ -804,7 +822,8 @@ ein laufendes Programm zu. Bei laufender Weboberfläche ist eine Sicherung auf A
 Eine Wiederherstellung ersetzt den vorhandenen Datenbestand erst, wenn die Sicherung vollständig gelesen und geprüft
 ist. Fehlt der Schlüssel für gespeicherte Zugangsdaten, etwa auf einem neuen Rechner, wird der übrige Datenbestand
 wiederhergestellt; die betroffenen Zugänge gelten als nicht hinterlegt, und Quellen mit erforderlichem Zugang werden
-deaktiviert. Für Löschvermerke und die Abrufsperre nach einer Wiederherstellung gilt LH-FA-13.
+deaktiviert. Für Löschvermerke und die Freigabesperre nach einer Wiederherstellung gilt LH-FA-13; der Befehl weist auf
+die Sperre hin.
 
 Eine neuere Programmversion übernimmt Datenbestände und Sicherungen aller älteren veröffentlichten Versionen. Vor der
 Umstellung eines Datenbestands sichert sie ihn; scheitert die Umstellung, bleibt der alte Stand erhalten. Eine ältere
