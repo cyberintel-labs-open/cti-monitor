@@ -1,7 +1,7 @@
 # Lastenheft — Cyber Threat Intelligence Monitoring
 
 **Version:** 0.1.0  
-**Status:** Draft  
+**Status:** Accepted  
 **Autor:** ChatGPT (Entwurf für den Auftraggeber), **Datum:** 2026-12-31.
 
 ---
