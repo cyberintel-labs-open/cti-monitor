@@ -30,5 +30,12 @@ export GOTOOLCHAIN := local
 pin-check: ## Sollwerte der Umgebung gegen Pin-Stellen und Ist halten, Protokoll ausgeben — IN gates
 	@DCHECK_CARRIER="$(DCHECK_CARRIER)" bash tools/harness/pin-check.sh
 
-# pin-check steht direkt hinter environment-check, vor allen anderen Gates (LH-QA-13).
-GATE_CHECKS := environment-check pin-check $(filter-out environment-check pin-check,$(GATE_CHECKS))
+# environment-check und pin-check laufen vor allen anderen Gates (LH-QA-13), auch bei
+# `make -j` und `make -k`: Die Kanten unten halten die Reihenfolge, die uebrigen Gates
+# bleiben untereinander parallel. Auch ein einzeln aufgerufenes Gate prueft damit zuerst
+# die Umgebung. Grenze: Ein Gate, das nach dieser Stelle an GATE_CHECKS gehaengt wird,
+# hat die Kante nicht; neue Gates stehen deshalb oberhalb.
+UEBRIGE_GATES := $(filter-out environment-check pin-check,$(GATE_CHECKS))
+GATE_CHECKS := environment-check pin-check $(UEBRIGE_GATES)
+pin-check: | environment-check
+$(UEBRIGE_GATES): | pin-check

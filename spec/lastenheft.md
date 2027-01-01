@@ -90,10 +90,13 @@ müssen übernommen werden; unveränderte Datensätze dürfen nicht vervielfacht
 
 **Fälligkeit:** Eine aktivierte, regelmäßig abgefragte Quelle ist fällig, wenn seit dem Beginn ihres letzten Versuchs
 das Abrufintervall abgelaufen ist oder noch kein Versuch stattfand. Als Versuch zählt jeder geplante, manuelle oder
-einmalige Abruf; ein durch Beenden des Programms abgebrochener Lauf zählt nicht, die Quelle bleibt fällig. Beim Start
-der Weboberfläche wird jede fällige Quelle genau einmal abgerufen. Nach einem gescheiterten Lauf folgt der nächste
-automatische Lauf erst bei erneuter Fälligkeit. Wiederholt das System innerhalb eines Laufs einzelne Anfragen, gelten
-Quoten und Wartefristen der Quelle auch dafür.
+einmalige Abruf; ein unterbrochener Lauf zählt nicht, die Quelle bleibt fällig. Beim Start der Weboberfläche wird jede
+fällige Quelle genau einmal abgerufen, sobald ihre Quoten und Wartefristen es zulassen und keine Abrufsperre nach
+LH-FA-13 besteht. Nach einem gescheiterten Lauf folgt der nächste automatische Lauf erst bei erneuter Fälligkeit. Quoten
+und Wartefristen der Quelle gelten für jede Anfrage, auch bei Wiederholungen innerhalb eines Laufs und über einen
+Neustart des Programms hinweg. Nach einem unterbrochenen Lauf werden bereits vollständig übernommene Teilabrufe nicht
+erneut angefordert, soweit die Quelle Teilabrufe anbietet und danach auch alle seit Beginn des unterbrochenen Laufs
+hinzugekommenen oder geänderten Datensätze übernommen sind; andernfalls beginnt der Abruf von vorn.
 
 **Datenausschnitt:** Vorfälle und Nachrichtenmeldungen werden ab einem je Quelle einstellbaren Beginn übernommen;
 Vorgabe sind zwölf Monate vor der ersten Aktivierung der Quelle. Maßgeblich ist das Veröffentlichungsdatum des
@@ -101,16 +104,19 @@ Datensatzes; Datensätze ohne dieses Datum werden übernommen. Das gilt auch fü
 werden gezählt. Verlegt der Betreiber den Beginn zurück oder erweitert er die Themenauswahl, lädt der nächste Abruf die
 fehlenden Datensätze nach, soweit die Quelle sie bereitstellt; reicht ihr Angebot nicht bis zum Beginn zurück, wird das
 angezeigt. Bei manuellen Quellen wirkt die Änderung beim nächsten Dateiimport. Ein später gelegter Beginn oder eine
-engere Themenauswahl löscht keine vorhandenen Daten. Schwachstellen und Bedrohungsindikatoren werden ohne zeitliche
-Grenze übernommen, soweit die Quelle sie bereitstellt.
+engere Themenauswahl löscht keine vorhandenen Daten; deren Korrekturen und Rücknahmen werden weiterhin übernommen,
+soweit die Quelle sie bereitstellt. Schwachstellen und Bedrohungsindikatoren werden ohne zeitliche Grenze übernommen,
+soweit die Quelle sie bereitstellt.
 
 Ein Lauf endet mit genau einem Ergebnis:
 
 - **erfolgreich:** Alle gelieferten Datensätze wurden verarbeitet und waren gültig, oder die gültige Antwort war leer.
 - **teilweise erfolgreich:** Mindestens ein gelieferter Datensatz war gültig, aber andere waren fehlerhaft oder der Lauf
-  brach vorzeitig ab. Gültige Datensätze bleiben erhalten, fehlerhafte werden gezählt.
+  brach bei laufendem Programm vorzeitig ab. Gültige Datensätze bleiben erhalten, fehlerhafte werden gezählt.
 - **fehlgeschlagen:** Die Antwort blieb aus oder war als Ganzes nicht lesbar, oder kein gelieferter Datensatz war
   gültig.
+- **unterbrochen:** Das Programm endete während des Laufs, gleich ob durch Beenden, Absturz oder Stromausfall. Dieses
+  Ergebnis hat Vorrang vor den übrigen. Bereits übernommene gültige Datensätze bleiben erhalten.
 
 Ein Lauf ist **vollständig durchlaufen**, wenn die Antwort lesbar war und alle gelieferten Datensätze verarbeitet
 wurden, unabhängig davon, ob sie gültig waren. Nach einem nicht vollständig durchlaufenen Lauf darf ein erneuter Abruf
@@ -137,8 +143,21 @@ keine Daten überspringen.
   ältere als ausgelassen gezählt.
 - **Boundary:** Given eine Quelle mit einem Intervall von 24 Stunden, when ihr Abruf nach einer Minute scheitert, then
   beginnt der nächste automatische Abruf 24 Stunden nach dem Beginn des gescheiterten.
-- **Boundary:** Given eine Quelle mit einem Intervall von 24 Stunden und ein durch Beenden des Programms abgebrochener
-  Abruf, when die Weboberfläche fünf Minuten später gestartet wird, then wird die Quelle erneut abgerufen.
+- **Boundary:** Given eine Quelle mit einem Intervall von 24 Stunden und ein durch Beenden des Programms unterbrochener
+  Abruf, when die Weboberfläche fünf Minuten später gestartet wird, then wird die Quelle erneut abgerufen, soweit ihre
+  Quote es zulässt.
+- **Boundary:** Given eine Quelle, die einen Abruf je Tag erlaubt, und ein unterbrochener Abruf, when die Weboberfläche
+  am selben Tag erneut gestartet wird, then erfolgt keine weitere Anfrage, bis die Quote es zulässt.
+- **Boundary:** Given eine Quelle mit Teilabrufen und eine nach der Hälfte der Teilabrufe unterbrochene Erstübernahme,
+  when sie fortgesetzt wird, then werden von den bereits vollständig übernommenen Teilabrufen nur inzwischen
+  hinzugekommene oder geänderte Datensätze angefordert, und danach fehlt keiner.
+- **Boundary:** Given eine Vorfallquelle, deren Beginn um zwölf Monate zurückverlegt wird und deren Angebot nur sechs
+  dieser Monate abdeckt, when der nächste Abruf endet, then sind die Vorfälle dieser sechs Monate nachgeladen und die
+  fehlende Abdeckung bis zum Beginn wird angezeigt.
+- **Boundary:** Given eine GDELT-Themenauswahl, when der Betreiber sie erweitert, then lädt der nächste Abruf die
+  dadurch hinzukommenden Meldungen ab dem eingestellten Beginn nach, soweit die Quelle sie bereitstellt.
+- **Boundary:** Given ein vorhandener Vorfall vor einem später gelegten Beginn, when die Quelle ihn zurückzieht, then
+  wird die Rücknahme übernommen und der Vorfall nicht als ausgelassen gezählt.
 - **Negative:** Given Timeout, Rate-Limit oder ungültiges Antwortformat, when ein Abruf scheitert, then bleiben
   vorhandene Daten erhalten, der Fehler wird erfasst und andere Quellen werden weiter verarbeitet.
 - **Negative:** Given eine Datei, die als Ganzes nicht lesbar ist oder nicht dem erwarteten Format entspricht, when sie
@@ -154,9 +173,10 @@ keine Daten überspringen.
 klassifizieren. Die Datenklasse folgt aus der Quelle: Strukturierte Vorfallquellen erzeugen Vorfälle automatisch,
 Nachrichtenquellen erzeugen ausschließlich Nachrichtenmeldungen. Aus einer Nachrichtenmeldung entsteht kein Vorfall ohne
 Entscheidung eines Betreibers. Betreiber müssen eine Nachrichtenmeldung mit einem bestehenden Vorfall verknüpfen, aus
-ihr einen neuen Vorfall anlegen und eine Verknüpfung wieder lösen können. Der letzte nicht zurückgezogene Quellenbeleg
-eines Vorfalls lässt sich weder lösen noch, wenn er von Hand erfasst ist, entfernen; ein irrtümlich angelegter Vorfall
-wird nach LH-FA-13 gelöscht. Nachrichtenmeldungen werden nicht als Vorfälle gezählt.
+ihr einen neuen Vorfall anlegen und eine Verknüpfung wieder lösen können. Eine Verknüpfung lässt sich nur lösen, wenn
+dem Vorfall danach mindestens eine Quellenmeldung oder verknüpfte Nachrichtenmeldung bleibt, auch eine zurückgezogene;
+ein irrtümlich angelegter Vorfall wird nach LH-FA-13 gelöscht. Von Hand erfasste Belege lassen sich jederzeit entfernen.
+Nachrichtenmeldungen werden nicht als Vorfälle gezählt.
 
 Beim Anlegen eines Vorfalls aus einer Nachrichtenmeldung übernimmt das System Titel, Quellenlink und
 Veröffentlichungsdatum. Die übrigen Felder kann der Betreiber beim Anlegen oder später eintragen; seine Angaben sind als
@@ -184,8 +204,12 @@ eindeutig erkennbar sein.
   Werte als unbekannt dargestellt, nicht geschätzt.
 - **Boundary:** Given eine importierte Nachrichtenmeldung, die einen Angriff beschreibt, when kein Betreiber sie
   zuordnet, then bleibt sie ausschließlich eine Nachrichtenmeldung.
-- **Negative:** Given ein Vorfall mit einem einzigen Quellenbeleg, when ein Betreiber dessen Verknüpfung lösen will,
-  then wird das mit Hinweis auf die Löschung nach LH-FA-13 abgelehnt.
+- **Boundary:** Given ein zurückgezogener Vorfall, mit dem irrtümlich eine nicht zurückgezogene Nachrichtenmeldung
+  verknüpft wurde, when ein Betreiber die Verknüpfung löst, then gilt der Vorfall wieder als zurückgezogen und die
+  Meldung bleibt als Nachrichtenmeldung bestehen.
+- **Negative:** Given ein Vorfall, dessen Quellenbelege eine verknüpfte Nachrichtenmeldung und ein von Hand erfasster
+  Beleg sind, when ein Betreiber die Verknüpfung lösen will, then wird das mit Hinweis auf die Löschung nach LH-FA-13
+  abgelehnt.
 - **Negative:** Given ein Datensatz ohne verwertbare Identität oder Quellenbezug, when er verarbeitet wird, then wird er
   als fehlerhaft protokolliert und nicht als gültiger Vorfall veröffentlicht.
 
@@ -213,6 +237,9 @@ erst wieder, wenn er die Entscheidung widerruft. Beide Entscheidungen werden mit
 
 Schwachstellen mit derselben Kennung aus verschiedenen Quellen führt das System automatisch zusammen. Dasselbe gilt für
 Kennungen, die eine Quelle ausdrücklich als CVE-/OSV-Aliasse dokumentiert; bloße Namensähnlichkeit reicht nicht aus.
+Über einen Alias bleiben Schwachstellen nur zusammengeführt, solange ein vorhandener, nicht zurückgezogener Datensatz
+ihn dokumentiert. Entfällt das durch Rücknahme, Korrektur, Löschung oder Fristablauf, werden sie wieder getrennt. Ein
+zurückgezogener Datensatz bleibt allen Schwachstellen zugeordnet, die er verband, und über seine Kennungen auffindbar.
 Alle Kennungen, Quellenbelege und abweichenden Angaben bleiben sichtbar, und die Schwachstelle zählt einmal.
 
 **Akzeptanzkriterien:**
@@ -236,6 +263,12 @@ Alle Kennungen, Quellenbelege und abweichenden Angaben bleiben sichtbar, und die
 - **Boundary:** Given eine irrtümliche Zusammenführung, when ein Betreiber sie rückgängig macht, then bestehen beide
   Vorfälle wieder getrennt mit ihren früheren Status und allen Quellenbelegen und sind zur erneuten Bewertung
   gekennzeichnet.
+- **Boundary:** Given eine Zusammenführung, nach der ein weiterer Beleg hinzukam, when ein Betreiber sie rückgängig
+  macht, then muss er diesen Beleg einem der beiden Vorfälle zuordnen und der Beleg erscheint danach nur dort.
+- **Boundary:** Given zwei CVE aus NVD, die nur ein OSV-Datensatz als Aliasse verbindet, when OSV ihn zurückzieht, then
+  bestehen zwei Schwachstellen, die einzeln zählen und den zurückgezogenen Datensatz jeweils gekennzeichnet zeigen.
+- **Boundary:** Given dieselben zwei CVE, when OSV stattdessen den Alias auf eine davon per Korrektur streicht, then
+  bestehen zwei Schwachstellen und der OSV-Datensatz gehört nur noch zu der weiterhin genannten.
 - **Negative:** Given widersprüchliche Angaben zweier Quellen, when sie einem Vorfall zugeordnet werden, then bleiben
   beide Aussagen nachvollziehbar und der Konflikt wird sichtbar.
 
@@ -263,16 +296,17 @@ fest. Frühere Status bleiben nachvollziehbar, Widersprüche werden zusätzlich 
 
 Quellenbelege eines Vorfalls sind seine Quellenmeldungen, verknüpfte Nachrichtenmeldungen und Belege, die der Betreiber
 von Hand erfasst. Ein von Hand erfasster Beleg besteht aus Link, Titel, Herausgeber und Veröffentlichungsdatum, ist als
-solcher gekennzeichnet und kann geändert und nach LH-FA-03 entfernt werden; das System ruft den Link nicht ab. Beim
-Wechsel zu bestätigt benennt der Betreiber den Beleg, der die ausdrückliche Bestätigung enthält. Das System prüft, dass
-ein Beleg benannt ist, nicht dessen Inhalt.
+solcher gekennzeichnet und kann geändert und entfernt werden; das System ruft den Link nicht ab. Beim Wechsel zu
+bestätigt benennt der Betreiber den Beleg, der die ausdrückliche Bestätigung enthält. Das System prüft, dass ein Beleg
+benannt ist, nicht dessen Inhalt.
 
 Zieht eine Quelle ihre Meldung zurück oder entfällt ein Beleg und verbleiben andere nicht zurückgezogene Quellenbelege,
 wird der Vorfall zur erneuten Bewertung durch einen Betreiber gekennzeichnet und behält bis dahin seinen Status. Die
 Kennzeichnung endet, wenn der Betreiber die Bewertung abschließt und den Status dabei bestätigt oder ändert; der
 Abschluss wird protokolliert und lässt sich widerrufen. Sind alle vorhandenen Quellenbelege zurückgezogen, kennzeichnet
 das System den Vorfall als **zurückgezogen**, gleich wodurch dieser Zustand entstand. Diese Kennzeichnung besteht
-zusätzlich zum letzten Verifizierungsstatus und entfällt, wenn ein nicht zurückgezogener Quellenbeleg hinzukommt.
+zusätzlich zum letzten Verifizierungsstatus und entfällt, sobald wieder ein nicht zurückgezogener Quellenbeleg vorhanden
+ist, sei es durch einen neuen Beleg oder weil die Quelle ihre Rücknahme aufhebt.
 
 **Akzeptanzkriterien:**
 
@@ -290,6 +324,8 @@ zusätzlich zum letzten Verifizierungsstatus und entfällt, wenn ein nicht zurü
   seinen Status und wird zur erneuten Bewertung gekennzeichnet.
 - **Boundary:** Given ein Vorfall mit einem zurückgezogenen und einem gültigen Quellenbeleg, when für den gültigen die
   Aufbewahrungsfrist abläuft, then wird der Vorfall als zurückgezogen gekennzeichnet.
+- **Boundary:** Given ein zurückgezogener Vorfall, when die Quelle ihre Meldung wieder als gültig liefert, then entfällt
+  die Kennzeichnung als zurückgezogen und der Verifizierungsstatus bleibt unverändert.
 - **Boundary:** Given ein zur erneuten Bewertung gekennzeichneter Vorfall, when ein Betreiber die Bewertung ohne
   Statusänderung abschließt, then entfällt die Kennzeichnung und der Abschluss ist mit Zeitpunkt protokolliert.
 - **Boundary:** Given eine Nachrichtenmeldung, when ein Betreiber daraus ohne Statuswahl einen Vorfall anlegt, then ist
@@ -399,9 +435,9 @@ widersprüchlich ausgewiesen. Die Summe der Kategorien kann die Gesamtzahl über
   ohne weitere Filter angezeigt wird, then zählt nur der Vorfall mit Status unbekannt.
 - **Boundary:** Given ein Vorfall mit dem Ereignisdatum „2026“, when eine monatliche Zeitreihe nach Ereignisdatum
   angezeigt wird, then zählt er nicht im Januar, sondern als ungenau datiert.
-- **Negative:** Given eine Quelle, deren letzter Abruf fehlgeschlagen ist, when das Lagebild geöffnet wird, then
-  erscheinen ein Hinweis auf den Fehler und der Datenstand der Quelle, auch wenn sie nach LH-QA-02 noch als aktuell
-  gilt; fehlende Daten werden nicht als null Angriffe dargestellt.
+- **Negative:** Given eine Quelle, deren letzter Abruf fehlgeschlagen ist oder unterbrochen wurde, when das Lagebild
+  geöffnet wird, then erscheinen ein Hinweis darauf und der Datenstand der Quelle, auch wenn sie nach LH-QA-02 noch als
+  aktuell gilt; fehlende Daten werden nicht als null Angriffe dargestellt.
 
 **Out-of-Scope:** Prognose zukünftiger Angriffe und Hochrechnung auf alle weltweiten Angriffe.
 
@@ -441,11 +477,11 @@ Einschränkung wird angezeigt; zulässige Quellenreferenzen bleiben erhalten.
 Produkte, verfügbarer Schweregrade und Kennzeichnung nachweislich ausgenutzter Schwachstellen. Filterbar sind Kennung,
 Freitext über Kennung, Beschreibung und Produkt, Produkt, Schweregrad, bekannte Ausnutzung, Quelle,
 Veröffentlichungszeitraum und Kennzeichnung als zurückgezogen; im Übrigen gelten die Regeln aus LH-FA-06. Nennen Quellen
-verschiedene Schweregrade, erfüllt jeder davon den Filter. Veröffentlichungsdatum einer Schwachstelle ist das früheste
-bekannte Datum ihrer nicht zurückgezogenen Quellendatensätze, bei zurückgezogenen das früheste aller; die einzelnen
-Daten bleiben sichtbar. Jede Schwachstelle muss mit ihren verfügbaren Angaben, Aliassen, Kennzeichnung und
-Quellenbelegen in einer Detailansicht anzeigbar sein. CVE-Einträge dürfen nicht als einzelne Cyberangriffe gezählt
-werden.
+verschiedene Schweregrade, erfüllt jeder davon den Filter; für zurückgezogene Datensätze gilt LH-FA-13.
+Veröffentlichungsdatum einer Schwachstelle ist das früheste bekannte Datum ihrer nicht zurückgezogenen
+Quellendatensätze, bei zurückgezogenen das früheste aller; die einzelnen Daten bleiben sichtbar. Jede Schwachstelle muss
+mit ihren verfügbaren Angaben, Aliassen, Kennzeichnung und Quellenbelegen in einer Detailansicht anzeigbar sein.
+CVE-Einträge dürfen nicht als einzelne Cyberangriffe gezählt werden.
 
 **Akzeptanzkriterien:**
 
@@ -455,6 +491,8 @@ werden.
   wird, then erscheinen nur Schwachstellen, die beide Bedingungen erfüllen.
 - **Boundary:** Given eine CVE mit Veröffentlichungsdatum 1. März bei NVD und 10. März bei CISA KEV, when nach dem
   Zeitraum 5. bis 15. März gefiltert wird, then erscheint sie nicht; beim Zeitraum 1. bis 5. März erscheint sie.
+- **Boundary:** Given eine CVE aus NVD und CISA KEV, when CISA den KEV-Eintrag zurückzieht, then trifft der Filter nach
+  bekannter Ausnutzung sie nicht mehr und die Detailansicht zeigt den KEV-Eintrag als zurückgezogen.
 - **Boundary:** Given eine Schwachstelle ohne CVSS-Wert, when sie angezeigt wird, then steht der Schweregrad auf
   unbekannt.
 - **Negative:** Given eine ungültige CVE-ID als exakter CVE-Filter, when gesucht wird, then wird ein Validierungsfehler
@@ -469,9 +507,10 @@ werden.
 **Beschreibung:** Betreiber müssen je Quelle letzten Versuch, letzten vollständig durchlaufenen Lauf, letzten
 erfolgreichen Lauf, importierte und fehlerhafte Datensätze, Fehler, Abrufstatus und Aktualität einsehen können. Die
 Laufergebnisse sind in LH-FA-02 definiert, die Aktualität in LH-QA-02. Abrufstatus und Aktualität werden getrennt
-angezeigt. Deaktivierte Quellen werden als deaktiviert angezeigt, unabhängig vom letzten Erfolg. Ein teilweise
-erfolgreicher Lauf ändert den Zeitpunkt des letzten erfolgreichen Laufs nicht. Bei manuellen Quellen wird der letzte
-Dateiimport samt Datenstand angezeigt; ohne eingestellte Aktualitätsfrist wird keine Aktualität zugesichert.
+angezeigt. Deaktivierte Quellen werden als deaktiviert angezeigt, unabhängig vom letzten Erfolg. Ein unterbrochener Lauf
+wird als Abrufstatus „unterbrochen“ mit seinem Beginn angezeigt und ändert den Zeitpunkt des letzten Versuchs nicht. Ein
+teilweise erfolgreicher Lauf ändert den Zeitpunkt des letzten erfolgreichen Laufs nicht. Bei manuellen Quellen wird der
+letzte Dateiimport samt Datenstand angezeigt; ohne eingestellte Aktualitätsfrist wird keine Aktualität zugesichert.
 
 **Akzeptanzkriterien:**
 
@@ -479,6 +518,9 @@ Dateiimport samt Datenstand angezeigt; ohne eingestellte Aktualitätsfrist wird 
   Versuch, den letzten erfolgreichen Lauf und die Importzahlen.
 - **Boundary:** Given eine aktivierte, noch nie abgefragte Quelle, when sie angezeigt wird, then ist ihr Abrufstatus
   „noch nicht abgefragt“ und ihre Aktualität unbekannt.
+- **Boundary:** Given eine Quelle, deren erster Abruf durch einen Absturz endete, when die Übersicht danach vor dem
+  nächsten Abruf geöffnet wird, then ist ihr Abrufstatus „unterbrochen“, ihre Aktualität unbekannt und die Zahl bereits
+  übernommener Datensätze sichtbar.
 - **Boundary:** Given eine Quelle, die bei jedem Abruf denselben fehlerhaften Datensatz liefert, when ein Lauf alle
   Datensätze verarbeitet hat, then ist die Quelle aktuell und die Zahl fehlerhafter Datensätze bleibt sichtbar.
 - **Negative:** Given ein fehlgeschlagener Abruf, when die Übersicht geöffnet wird, then erscheint der Fehler ohne
@@ -493,11 +535,11 @@ Dateiimport samt Datenstand angezeigt; ohne eingestellte Aktualitätsfrist wird 
 **Beschreibung:** Das System muss verfügbare technische Bedrohungsindikatoren (IP-Adressen, Domains, URLs und
 Datei-Hashes) getrennt von Vorfällen recherchierbar machen, einschließlich Typ, Quelle und Beobachtungszeit soweit
 vorhanden. Filterbar sind Typ, Wert, Quelle, Beobachtungszeitraum und Gültigkeit (gültig, abgelaufen, zurückgezogen,
-unbekannt); für Kombination, Datumsgrenzen, Zeitzone, ungenaue und unbekannte Daten und Sortierung gelten die Regeln aus
-LH-FA-06. Jeder Indikator muss mit seinen verfügbaren Angaben und Quellenbelegen in einer Detailansicht anzeigbar sein.
-Quellenseitig bekannte Gültigkeitsfristen und Rücknahmen müssen berücksichtigt werden. Abgelaufene oder zurückgezogene
-Indikatoren werden nicht als aktuell gültig dargestellt; fehlende Gültigkeitsangaben bleiben unbekannt. URLs müssen als
-nicht automatisch aufgerufene Daten behandelt werden.
+unbekannt); für Kombination, Datumsgrenzen, Zeitzone, ungenaue und unbekannte Daten, das Ausblenden zurückgezogener
+Einträge und Sortierung gelten die Regeln aus LH-FA-06. Jeder Indikator muss mit seinen verfügbaren Angaben und
+Quellenbelegen in einer Detailansicht anzeigbar sein. Quellenseitig bekannte Gültigkeitsfristen und Rücknahmen müssen
+berücksichtigt werden. Abgelaufene oder zurückgezogene Indikatoren werden nicht als aktuell gültig dargestellt; fehlende
+Gültigkeitsangaben bleiben unbekannt. URLs müssen als nicht automatisch aufgerufene Daten behandelt werden.
 
 **Akzeptanzkriterien:**
 
@@ -506,6 +548,8 @@ nicht automatisch aufgerufene Daten behandelt werden.
 - **Boundary:** Given ein Indikator mit bekanntem Ablaufzeitpunkt, when dieser erreicht ist, then wird der Indikator als
   abgelaufen angezeigt.
 - **Boundary:** Given ein Indikator ohne Gültigkeitsfrist, when er angezeigt wird, then ist seine Gültigkeit unbekannt.
+- **Boundary:** Given ein zurückgezogener und ein abgelaufener Indikator, when ohne Zuschaltung gesucht wird, then
+  erscheint nur der abgelaufene und ein ausgeblendeter Treffer wird genannt.
 - **Negative:** Given ein fehlerhafter Hash oder eine nicht dem angegebenen Typ entsprechende Eingabe, when sie
   importiert wird, then wird der Datensatz abgelehnt und der Fehler protokolliert.
 
@@ -523,12 +567,22 @@ Feed gilt nicht als Rücknahme.
 Nimmt eine Quelle einen Datensatz zurück, wird er als zurückgezogen gekennzeichnet und bleibt nachvollziehbar; für
 Vorfälle gilt LH-FA-05, für Bedrohungsindikatoren LH-FA-12. Eine Schwachstelle mit Datensätzen mehrerer Quellen gilt
 erst als zurückgezogen, wenn alle vorhandenen zurückgezogen sind; vorher ist nur der einzelne Datensatz gekennzeichnet.
+Solange eine Schwachstelle nicht zurückgezogen ist, zählen die Werte ihrer zurückgezogenen Datensätze, auch Schweregrad
+und bekannte Ausnutzung, weder für Filter und Sortierung noch für Statistik und Widersprüche; ihre Kennungen bleiben
+nach LH-FA-04 suchbar. Bei einem nicht zurückgezogenen Vorfall gilt dasselbe je Feld, sobald ein anderer, nicht
+zurückgezogener Beleg oder der Betreiber einen Wert dafür liefert; sonst zählt der Wert des zurückgezogenen Datensatzes
+weiter und wird als solcher gekennzeichnet. Für das Veröffentlichungsdatum gelten LH-FA-06 und LH-FA-10. Der Filter nach
+Quelle findet einen Eintrag auch über zurückgezogene Datensätze. In der Detailansicht bleiben alle Werte zurückgezogener
+Datensätze gekennzeichnet sichtbar. Ist der Eintrag selbst zurückgezogen, zählen die Werte aller Datensätze.
 
 Die Aufbewahrungsfrist wirkt je Datensatz einer Quelle. Sie beginnt mit seiner letzten Übernahme oder Änderung aus der
-Quelle; liefert die Quelle ihn unverändert erneut, verlängert das die Frist nicht. Von Hand erfasste Belege haben keine
-eigene Frist. Beim Löschen wählt der Betreiber einen einzelnen Datensatz einer Quelle oder einen ganzen Vorfall. Mit
-einem Vorfall werden seine Quellenmeldungen und von Hand erfassten Belege gelöscht; verknüpfte Nachrichtenmeldungen
-bleiben als Nachrichtenmeldungen bestehen.
+Quelle; liefert die Quelle ihn unverändert erneut, verlängert das die Frist nicht. Ohne eingestellte Frist werden
+Datensätze nicht automatisch entfernt. Eine geänderte Frist gilt auch für vorhandene Datensätze, gerechnet ab deren
+ursprünglichem Fristbeginn. Würde eine erstmals gesetzte oder verkürzte Frist vorhandene Datensätze sofort entfernen,
+nennt das System vorher deren Zahl und die Zahl der dadurch entfallenden Vorfälle und übernimmt die Frist erst nach
+Bestätigung. Von Hand erfasste Belege haben keine eigene Frist. Beim Löschen wählt der Betreiber einen einzelnen
+Datensatz einer Quelle oder einen ganzen Vorfall. Mit einem Vorfall werden seine Quellenmeldungen und von Hand erfassten
+Belege gelöscht; verknüpfte Nachrichtenmeldungen bleiben als Nachrichtenmeldungen bestehen.
 
 Wird ein Datensatz durch Frist oder Löschung entfernt, entfallen seine Werte. Ein Vorfall oder eine Schwachstelle mit
 weiteren Belegen bleibt mit deren Werten bestehen; ein Vorfall wird dabei nach LH-FA-05 zur erneuten Bewertung
@@ -536,19 +590,32 @@ gekennzeichnet. Ist kein Datensatz einer Quelle mehr vorhanden, wird der Eintrag
 gekennzeichnet; bei einem Vorfall zählen dafür Quellenmeldungen und verknüpfte Nachrichtenmeldungen, und seine von Hand
 erfassten Belege werden mit entfernt.
 
-Vom Betreiber gelöschte Datensätze dürfen durch erneuten Import nicht zurückkehren, auch nicht in geänderter Fassung.
-Nach Fristablauf entfernte Datensätze werden nicht wieder aufgenommen, solange die Quelle sie unverändert liefert; eine
-geänderte Fassung wird mit neuer Frist übernommen. Dafür darf ausschließlich ein Löschvermerk aus Quelle,
-Quellenidentität, Löschzeitpunkt, Löschgrund und, bei Fristablauf, einem Merkmal zum Erkennen von Änderungen erhalten
-bleiben; gelöschte Inhalte enthält er nicht. Dieses Merkmal und eine Quellenidentität, die selbst zu löschende Angaben
-enthält, werden nur in einer Form aufbewahrt, aus der sich die Angaben allein mit Datenbestand und Löschvermerk nicht
-bestimmen lassen, auch nicht durch Ausprobieren bekannter Werte.
+Vom Betreiber gelöschte Datensätze dürfen durch erneuten Import nicht zurückkehren, auch nicht in geänderter Fassung;
+ausgenommen ist der unten geregelte Fall fehlender oder nicht anwendbarer Löschvermerke. Nach Fristablauf entfernte
+Datensätze werden nicht wieder aufgenommen, solange die Quelle sie unverändert liefert; eine geänderte Fassung wird mit
+neuer Frist übernommen. Verlängert der Betreiber die Frist oder hebt er sie auf, lädt der nächste Abruf, bei manuellen
+Quellen der nächste Dateiimport, die entfernten Datensätze nach, deren Frist dadurch noch nicht abgelaufen ist, soweit
+die Quelle sie bereitstellt; ihr ursprünglicher Fristbeginn gilt weiter. Mit der Wiederaufnahme endet der Löschvermerk,
+und der Datensatz wird im Übrigen wie ein neuer behandelt: Eine frühere Zusammenführung, andere
+Betreiberentscheidungen und mit entfernte Handbelege kehren nicht zurück.
 
-Bei der Wiederherstellung einer Sicherung wendet das System alle Löschvermerke an, die in der Sicherung oder im noch
-vorhandenen Datenbestand stehen. Können Löschvermerke fehlen, etwa nach einem Ausfall des Datenträgers, nennt es die
-Zeit seit der Sicherung als betroffenen Zeitraum. Lassen sich vorhandene Löschvermerke nicht anwenden, etwa weil ein
-dafür nötiger Schlüssel fehlt, nennt es deren Anzahl und die Löschzeitpunkte. Beides geschieht vor dem ersten Abruf,
-damit der Betreiber die Löschungen wiederholen oder die Quelle vorher deaktivieren kann.
+Um diese Regeln anzuwenden, darf ausschließlich ein Löschvermerk aus Quelle, Quellenidentität, Löschzeitpunkt,
+Löschgrund und, bei Fristablauf, Fristbeginn und einem Merkmal zum Erkennen von Änderungen erhalten bleiben; gelöschte
+Inhalte enthält er nicht. Dieses Merkmal und eine Quellenidentität, die selbst zu löschende Angaben enthält, werden nur
+in einer Form aufbewahrt, aus der sich die Angaben allein mit Datenbestand und Löschvermerk nicht bestimmen lassen, auch
+nicht durch Ausprobieren bekannter Werte.
+
+Bei der Wiederherstellung einer Sicherung wendet das System alle Löschvermerke aus Löschungen des Betreibers an, die in
+der Sicherung oder im noch vorhandenen Datenbestand stehen. Für den Fristablauf gelten dagegen Fristen und Löschvermerke
+der Sicherung, nicht die des ersetzten Datenbestands. Weicht eine Frist von der zuletzt eingestellten ab, nennt das
+System je Quelle beide Werte. Können Löschvermerke fehlen, etwa nach einem Ausfall des Datenträgers, nennt es die Zeit
+seit der Sicherung als betroffenen Zeitraum. Lassen sich vorhandene Löschvermerke nicht anwenden, etwa weil ein dafür
+nötiger Schlüssel fehlt, nennt es je Quelle deren Anzahl und die Löschzeitpunkte. In beiden Fällen besteht eine
+**Abrufsperre**: Bis der Betreiber sie in der Weboberfläche aufhebt, erfolgen weder Abrufe noch Dateiimporte, auch nicht
+über die Kommandozeile oder nach einem Neustart. Währenddessen kann er Löschungen an vorhandenen Datensätzen wiederholen
+und Quellen deaktivieren; der Hinweis bleibt so lange sichtbar. Die Prüfung eines Quellenzugangs bleibt möglich,
+übernimmt aber keine Daten. Beim Aufheben weist das System darauf hin, dass betroffene Datensätze aus aktivierten
+Quellen zurückkehren können und dann erneut zu löschen sind.
 
 **Akzeptanzkriterien:**
 
@@ -556,33 +623,54 @@ damit der Betreiber die Löschungen wiederholen oder die Quelle vorher deaktivie
   angezeigt und die Änderung mit zulässigen Metadaten nachvollziehbar dokumentiert.
 - **Happy Path:** Given ein vorhandener Datensatz, when ein Betreiber ihn mit Begründung löscht, then ist er aus
   Recherche, Statistik, Export und Schnittstelle entfernt, die Löschung ist ohne die gelöschten Inhalte protokolliert
-  und der Betreiber wird darauf hingewiesen, dass vorhandene Sicherungen die Inhalte bis zu ihrer Ablösung noch
-  enthalten können.
+  und der Betreiber wird darauf hingewiesen, dass vorhandene Sicherungen die Inhalte noch enthalten können: automatische
+  bis zu ihrer Ablösung, Sicherungen auf Anforderung und vor einer Umstellung, bis er sie selbst löscht.
 - **Boundary:** Given eine zurückgezogene Schwachstelle, when die Rücknahme importiert wird, then ist sie als
   zurückgezogen gekennzeichnet und standardmäßig ausgeblendet.
 - **Boundary:** Given ein Datensatz am Ende seiner Aufbewahrungsfrist, when die Frist erreicht wird, then wird er aus
   Recherche, Statistik, Export und Schnittstelle entfernt; läuft die Frist bei beendetem Programm ab, geschieht das beim
   nächsten Start, bevor Daten angezeigt oder ausgegeben werden.
-- **Boundary:** Given eine Sicherung, die einen später gelöschten Datensatz enthält, und ein noch lesbarer Datenbestand
-  mit dem Löschvermerk, when sie wiederhergestellt wird, then ist der Datensatz vor der Freigabe des Systems für
-  Anwender wieder entfernt.
+- **Boundary:** Given eine Sicherung, die einen später vom Betreiber gelöschten Datensatz enthält, und ein noch lesbarer
+  Datenbestand mit dem Löschvermerk, when sie wiederhergestellt wird, then ist der Datensatz vor der Freigabe des
+  Systems für Anwender wieder entfernt.
+- **Boundary:** Given eine Sicherung mit einer Frist von 365 Tagen und eine danach versehentlich auf drei Tage verkürzte
+  Frist, when die Sicherung wiederhergestellt wird, then sind die nur durch die Verkürzung entfernten Datensätze samt
+  Betreiberentscheidungen und Handbelegen wieder vorhanden, es gelten 365 Tage und beide Werte werden genannt.
 - **Boundary:** Given eine Sicherung vom Montag, ein am Dienstag gelöschter Datensatz und ein am Mittwoch ausgefallener
   Datenträger, when die Sicherung auf einem neuen Datenträger wiederhergestellt wird, then nennt das System die Zeit
-  seit der Sicherung als Zeitraum, für den Löschungen fehlen können.
+  seit der Sicherung als Zeitraum, für den Löschungen fehlen können, und die Abrufsperre besteht.
 - **Boundary:** Given eine Sicherung mit geschützten Löschvermerken und ein neuer Rechner ohne den zugehörigen
-  Schlüssel, when sie wiederhergestellt wird, then nennt das System vor dem ersten Abruf Anzahl und Löschzeitpunkte der
-  nicht anwendbaren Löschvermerke.
+  Schlüssel, when sie wiederhergestellt wird, then nennt das System je Quelle Anzahl und Löschzeitpunkte der nicht
+  anwendbaren Löschvermerke, und die Abrufsperre besteht.
+- **Boundary:** Given eine bestehende Abrufsperre und fällige Quellen, when die Weboberfläche gestartet wird, then wird
+  keine Quelle abgerufen; deaktiviert der Betreiber eine davon und hebt die Sperre auf, werden nur die übrigen
+  abgerufen.
 - **Boundary:** Given eine CVE mit Datensätzen aus OSV und NVD, when OSV seinen zurückzieht, then bleibt die
   Schwachstelle ohne Zuschaltung sichtbar und nur der OSV-Datensatz ist als zurückgezogen gekennzeichnet.
+- **Boundary:** Given ein Vorfall mit Land Deutschland aus einer Quellenmeldung und einem von Hand erfassten Beleg ohne
+  Landangabe, when die Quelle ihre Meldung zurückzieht, then trifft der Filter Deutschland den Vorfall weiterhin und die
+  Angabe ist als aus einer zurückgezogenen Meldung stammend gekennzeichnet.
+- **Boundary:** Given ein Vorfall, für den eine Quelle Deutschland und eine andere Österreich nennt, when die erste ihre
+  Meldung zurückzieht, then trifft ihn nur noch der Filter Österreich und er gilt beim Land nicht mehr als
+  widersprüchlich.
 - **Boundary:** Given ein Vorfall mit Belegen aus zwei Quellen, when die Frist für den Datensatz der einen abläuft, then
   bleibt der Vorfall mit den Werten der anderen bestehen und ist zur erneuten Bewertung gekennzeichnet; läuft auch deren
   Frist ab, ist er samt von Hand erfassten Belegen entfernt.
 - **Boundary:** Given ein nach Fristablauf entfernter Datensatz, when die Quelle ihn unverändert liefert, then wird er
   nicht aufgenommen; liefert sie ihn geändert, wird er mit neuer Frist aufgenommen.
-- **Negative:** Given ein vom Betreiber gelöschter Datensatz mit Löschvermerk, when die Quelle ihn unverändert oder
-  geändert erneut liefert, then wird er nicht wieder aufgenommen.
+- **Boundary:** Given ein nach einer Frist von 30 Tagen entfernter Datensatz, when der Betreiber die Frist am 40. Tag
+  auf 90 Tage verlängert und die Quelle ihn unverändert liefert, then wird er wieder aufgenommen und 90 Tage nach dem
+  ursprünglichen Fristbeginn entfernt.
+- **Boundary:** Given ein vom Betreiber gelöschter Datensatz, when die Aufbewahrungsfrist der Quelle verlängert oder
+  aufgehoben wird, then bleibt er gelöscht.
+- **Negative:** Given eine verkürzte Frist, durch die vorhandene Datensätze sofort entfielen, when der Betreiber die
+  Bestätigung ablehnt, then gilt die bisherige Frist weiter und kein Datensatz wird entfernt.
+- **Negative:** Given eine bestehende Abrufsperre, when ein manueller oder einmaliger Abruf oder ein Dateiimport
+  angefordert wird, then wird er mit Hinweis auf die Sperre und ihre Aufhebung abgelehnt.
+- **Negative:** Given ein vom Betreiber gelöschter Datensatz mit anwendbarem Löschvermerk, when die Quelle ihn
+  unverändert oder geändert erneut liefert, then wird er nicht wieder aufgenommen.
 
-**Out-of-Scope:** Unbegrenzte Archivierung und Wiederherstellung rechtmäßig gelöschter Inhalte.
+**Out-of-Scope:** Archivierung über die Aufbewahrungsfrist hinaus und Wiederherstellung rechtmäßig gelöschter Inhalte.
 
 ---
 
@@ -695,7 +783,7 @@ ein laufendes Programm zu. Bei laufender Weboberfläche ist eine Sicherung auf A
 Eine Wiederherstellung ersetzt den vorhandenen Datenbestand erst, wenn die Sicherung vollständig gelesen und geprüft
 ist. Fehlt der Schlüssel für gespeicherte Zugangsdaten, etwa auf einem neuen Rechner, wird der übrige Datenbestand
 wiederhergestellt; die betroffenen Zugänge gelten als nicht hinterlegt, und Quellen mit erforderlichem Zugang werden
-deaktiviert.
+deaktiviert. Für Löschvermerke und die Abrufsperre nach einer Wiederherstellung gilt LH-FA-13.
 
 Eine neuere Programmversion übernimmt Datenbestände und Sicherungen aller älteren veröffentlichten Versionen. Vor der
 Umstellung eines Datenbestands sichert sie ihn; scheitert die Umstellung, bleibt der alte Stand erhalten. Eine ältere
@@ -859,7 +947,8 @@ Bedrohungsindikatoren, fünf gleichzeitig laufende Suchabfragen. **Referenzsyste
   Werkzeug, Soll und Ist. Auch ein erfolgreicher Prüflauf gibt je Werkzeug Soll und Ist aus, damit belegt ist, in
   welcher Umgebung er stattfand.
 - **Messmethode:** `make environment-check` und `make pin-check`, jeweils in unveränderter Umgebung, mit entferntem
-  Werkzeug und mit abweichender Version jedes fest vorgegebenen Werkzeugs.
+  Werkzeug und mit abweichender Version jedes fest vorgegebenen Werkzeugs; dazu `make gates`, auch parallel mit `make -j
+  gates`, mit einem fehlenden und mit einem abweichenden Werkzeug, wobei keine andere Prüfung eine Ausgabe erzeugt.
 
 ### LH-RB-01 — Betriebsumgebung
 
@@ -966,10 +1055,10 @@ Bedrohungsindikatoren, fünf gleichzeitig laufende Suchabfragen. **Referenzsyste
 | Berichtet | Verifizierungsstatus: Es liegt unabhängige Berichterstattung vor, aber keine Bestätigung (LH-FA-05) |
 | Bestätigt | Verifizierungsstatus: Die betroffene Organisation oder zuständige Behörde bestätigt den Vorfall ausdrücklich (LH-FA-05) |
 | Unbekannt | Als Verifizierungsstatus: keine klassifizierbare Evidenz vorhanden (LH-FA-05); bei anderen Angaben: Wert liegt nicht vor |
-| Zurückgezogen | Kennzeichnung: Die Quelle hat ihre Meldung zurückgenommen; bei Vorfällen sind alle verbliebenen Quellenbelege zurückgenommen (LH-FA-05) |
+| Zurückgezogen | Kennzeichnung: Die Quelle hat ihre Meldung zurückgenommen; ein Vorfall oder eine Schwachstelle gilt erst als zurückgezogen, wenn das für alle vorhandenen Quellenbelege gilt (LH-FA-05, LH-FA-13) |
 | Quellenbeleg | Nachweis der Herkunft eines Eintrags; bei Vorfällen eine Quellenmeldung, eine verknüpfte Nachrichtenmeldung oder ein von Hand erfasster Beleg (LH-FA-05) |
 | Ereignisdatum | Zeitpunkt oder Datum des tatsächlichen Ereignisses, soweit bekannt |
-| Veröffentlichungsdatum | Zeitpunkt oder Datum der Veröffentlichung einer Meldung; für Vorfälle gilt die Regel aus LH-FA-06 |
+| Veröffentlichungsdatum | Zeitpunkt oder Datum der Veröffentlichung einer Meldung; für Vorfälle gilt die Regel aus LH-FA-06, für Schwachstellen die aus LH-FA-10 |
 | Abrufzeit | Zeitpunkt der Übernahme aus einer Quelle |
 | Vollständig durchlaufen | Lauf, dessen Antwort lesbar war und der alle gelieferten Datensätze verarbeitet hat, auch fehlerhafte (LH-FA-02) |
 | Fällig | Das Abrufintervall seit Beginn des letzten Versuchs ist abgelaufen, oder es gab noch keinen Versuch; Einzelheiten in LH-FA-02 |
