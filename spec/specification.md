@@ -29,6 +29,22 @@ trägt eine `SPEC-<NNN>` — siehe §2 bis §7.
 
 **Komplexität:** <O(n log n)>, **Fehlermodi:** <…>.
 
+### LH-FA-13.a — Vergabe der Vorfall-IDs
+
+Vorfall-IDs werden zufällig mit mindestens 122 Bit Zufall erzeugt (UUID Version 4). Ein Zähler im Datenbestand ist
+nicht zulässig: Nach der Wiederherstellung einer älteren Sicherung vergäbe er IDs erneut, und ein Löschvermerk träfe
+einen anderen Vorfall.
+
+### LH-FA-13.b — Frühester Beleg für den Titel
+
+Der früheste Beleg ist der mit dem frühesten Veröffentlichungsdatum. Belege ohne dieses Datum folgen nach allen
+datierten. Bei Gleichstand entscheidet der frühere Zeitpunkt der Übernahme oder Erfassung, danach die Beleg-ID.
+
+### LH-FA-13.c — Aufheben der Freigabesperre
+
+Beim Aufheben berechnet das System die Zahlen der zu entfernenden Datensätze und Vorfälle neu. Weicht eine davon von
+der angezeigten ab, bleibt die Sperre bestehen, und das System zeigt die neuen Zahlen zur erneuten Bestätigung an.
+
 ---
 
 ## 2. Datenstrukturen und Schemas
@@ -65,6 +81,7 @@ Sensor bemerkt, wenn eine umbenannt wird.
 | `SPEC-002` | `MAX_BATCH_SIZE` | 100 | <…> |
 | `SPEC-007` | Standardabrufintervall | 60 Minuten | Vorbelegung für regelmäßig abgefragte Quellen, je Quelle änderbar; präzisiert [LH-FA-01](lastenheft.md#lh-fa-01--quellenverwaltung) und [LH-QA-02](lastenheft.md#lh-qa-02--aktualität) |
 | `SPEC-010` | Sortierschlüssel bei gleichen Sortierwerten | Vorfall-ID, Meldungs-ID, Kennung; bei Bedrohungsindikatoren Typ, Wert, Quelle und Quellenidentität | Eindeutige Reihenfolge nach [LH-FA-06](lastenheft.md#lh-fa-06--recherche-und-filterung) |
+| `SPEC-011` | Automatische Sicherung während der Freigabesperre | aktiv | Die 24-Stunden-Grenze gilt ab dem Start der Weboberfläche auch ohne Abruf; präzisiert [LH-QA-05](lastenheft.md#lh-qa-05--wiederherstellbarkeit) und [LH-FA-13](lastenheft.md#lh-fa-13--korrekturen-und-datenaufbewahrung) |
 
 ## 4. Fehler-Codes und Logging-Felder
 
