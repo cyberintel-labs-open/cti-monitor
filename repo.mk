@@ -35,6 +35,8 @@ pin-check: ## Sollwerte der Umgebung gegen Pin-Stellen und Ist halten, Protokoll
 # bleiben untereinander parallel. Auch ein einzeln aufgerufenes Gate prueft damit zuerst
 # die Umgebung. Grenze: Ein Gate, das nach dieser Stelle an GATE_CHECKS gehaengt wird,
 # hat die Kante nicht; neue Gates stehen deshalb oberhalb.
+# Ebenso ungeordnet sind Vorbedingungen eines Gates: Braucht eine davon ein Werkzeug des
+# Inventars, bekommt sie selbst die Kante `: | pin-check`.
 UEBRIGE_GATES := $(filter-out environment-check pin-check,$(GATE_CHECKS))
 GATE_CHECKS := environment-check pin-check $(UEBRIGE_GATES)
 pin-check: | environment-check
